@@ -2,5 +2,7 @@
 - [pre-final-version(primeira unidade)](https://github.com/comparoto/Ponto-da-Terra/tree/pre-final-version)
 - [juliana-backend)](https://github.com/comparoto/Ponto-da-Terra/tree/juliana-backend) 
 - [adr-juliana-comparoto](https://github.com/comparoto/Ponto-da-Terra/tree/adr-juliana-comparoto) 
-- [nome](link) 
+- [Joanna-Farias-README]([link](https://github.com/comparoto/Ponto-da-Terra/tree/Joanna-Farias-README) 
+- [analise-code-smell]([link](https://github.com/comparoto/Ponto-da-Terra/tree/analise-code-smell)
+- [adr-joanna-farias](https://github.com/comparoto/Ponto-da-Terra/tree/adr-joanna-farias)
 - [nome](link)
