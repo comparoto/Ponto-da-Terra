@@ -23,7 +23,8 @@ const caminhoPng = path.join(SAIDA, 'peca.png');
 fs.writeFileSync(caminhoPng, png);
 
 async function login(page, email, senha, destino) {
-  await page.goto(`${FRONT}/login`);
+  const perfil = destino.startsWith('/admin') ? 'administrador' : destino.startsWith('/artesao') ? 'artesao' : 'comprador';
+  await page.goto(`${FRONT}/login?perfil=${perfil}`);
   await page.locator('input[type=email]').fill(email);
   await page.getByPlaceholder('Senha').fill(senha);
   await page.getByRole('checkbox').check({ force: true });

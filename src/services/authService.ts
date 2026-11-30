@@ -113,8 +113,14 @@ async function montarSessao(token: string, usuario: PerfilApi): Promise<Sessao> 
   return sessao;
 }
 
-export async function signIn(email: string, senha: string, aceiteTermos = false): Promise<ApiResult<Sessao>> {
-  const res = await request<{ token: string; usuario: PerfilApi }>('/auth/login', { method: 'POST', body: { email, senha, aceiteTermos } });
+const TIPO_POR_ROLE: Record<UserRole, TipoApi> = { comprador: 'CONSUMIDOR', artesao: 'ARTESAO', administrador: 'ADMIN' };
+
+/** `perfil` é o que a pessoa escolheu na tela de login: o servidor recusa (403) se a conta for de outro tipo. */
+export async function signIn(email: string, senha: string, aceiteTermos = false, perfil?: UserRole): Promise<ApiResult<Sessao>> {
+  const res = await request<{ token: string; usuario: PerfilApi }>('/auth/login', {
+    method: 'POST',
+    body: { email, senha, aceiteTermos, ...(perfil ? { perfil: TIPO_POR_ROLE[perfil] } : {}) },
+  });
   if (!res.success || !res.data) return { ...res, data: null };
   return { success: true, data: await montarSessao(res.data.token, res.data.usuario), error: null };
 }

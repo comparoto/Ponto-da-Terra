@@ -44,6 +44,41 @@ describe('Autenticação', () => {
     expect(res.body.data.usuario.artesaoId).toEqual(expect.any(String));
   });
 
+  describe('login com o perfil escolhido na tela', () => {
+    const entrar = (email: string, senha: string, perfil?: string) => api().post('/api/auth/login').send({ email, senha, ...(perfil ? { perfil } : {}) });
+
+    it('conta de administrador escolhendo "comprador" → 403, sem token', async () => {
+      const res = await entrar('admin@pontodaterra.com', 'admin123', 'CONSUMIDOR');
+      expect(res.status).toBe(403);
+      expect(res.body.error).toMatch(/não é de comprador/);
+      expect(res.body.data?.token).toBeUndefined();
+    });
+
+    it('comprador e artesão também não entram em um perfil que não é o deles', async () => {
+      expect((await entrar('comprador@pontodaterra.com', 'comprador123', 'ADMIN')).status).toBe(403);
+      expect((await entrar('comprador@pontodaterra.com', 'comprador123', 'ARTESAO')).status).toBe(403);
+      expect((await entrar('artesao@pontodaterra.com', 'artesao123', 'CONSUMIDOR')).status).toBe(403);
+    });
+
+    it('perfil certo entra, e sem informar o perfil o login segue como antes (compatível)', async () => {
+      const certo = await entrar('admin@pontodaterra.com', 'admin123', 'ADMIN');
+      expect(certo.status).toBe(200);
+      expect(certo.body.data.usuario.tipo).toBe('ADMIN');
+      expect((await entrar('comprador@pontodaterra.com', 'comprador123', 'CONSUMIDOR')).status).toBe(200);
+      expect((await entrar('admin@pontodaterra.com', 'admin123')).status).toBe(200);
+    });
+
+    it('perfil inválido → 400', async () => {
+      expect((await entrar('admin@pontodaterra.com', 'admin123', 'DONO')).status).toBe(400);
+    });
+
+    it('senha errada continua 401 mesmo com perfil errado (não revela o tipo da conta)', async () => {
+      const res = await entrar('admin@pontodaterra.com', 'errada', 'CONSUMIDOR');
+      expect(res.status).toBe(401);
+      expect(res.body.error).toBe('E-mail ou senha inválidos');
+    });
+  });
+
   it('login com senha errada → 401 sem revelar se o e-mail existe', async () => {
     const res = await api().post('/api/auth/login').send({ email: 'comprador@pontodaterra.com', senha: 'errada' });
     expect(res.status).toBe(401);

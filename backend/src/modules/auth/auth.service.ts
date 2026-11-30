@@ -28,6 +28,8 @@ const selecaoPerfil = {
 
 type UsuarioSelecionado = Prisma.UsuarioGetPayload<{ select: typeof selecaoPerfil }>;
 
+const ROTULO_DO_PERFIL: Record<TipoUsuario, string> = { CONSUMIDOR: 'comprador', ARTESAO: 'artesão', ADMIN: 'administrador' };
+
 const perfil = (u: UsuarioSelecionado) => ({
   id: u.id,
   nome: u.nome,
@@ -75,12 +77,14 @@ export const authService = {
     return { token: assinarToken(usuario), usuario: perfil(usuario) };
   },
 
-  async login({ email, senha, aceiteTermos }: z.infer<typeof loginBody>) {
+  async login({ email, senha, aceiteTermos, perfil: perfilEscolhido }: z.infer<typeof loginBody>) {
     let usuario = await prisma.usuario.findUnique({ where: { email }, select: { ...selecaoPerfil, senhaHash: true, motivoSuspensao: true } });
     // Mesma mensagem para e-mail inexistente e senha errada (não revela quais e-mails existem)
     if (!usuario || !(await bcrypt.compare(senha, usuario.senhaHash))) throw unauthorized('E-mail ou senha inválidos');
     if (usuario.status === StatusUsuario.SUSPENSO) throw forbidden('Conta suspensa');
     if (usuario.status === StatusUsuario.INATIVO) throw forbidden('Conta inativa');
+    // O perfil escolhido na tela tem de ser o da conta. Só é checado depois da senha, para não revelar o tipo de uma conta a quem não a conhece.
+    if (perfilEscolhido && perfilEscolhido !== usuario.tipo) throw forbidden(`Esta conta não é de ${ROTULO_DO_PERFIL[perfilEscolhido]}. Escolha o perfil correto para entrar.`);
 
     // Registra (ou renova) o aceite dos Termos feito na tela de login
     if (aceiteTermos) {
