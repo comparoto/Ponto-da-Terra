@@ -26,7 +26,8 @@ async function chamar(caminho, { token, method = 'GET', body } = {}) {
 const tokenDe = async (email, senha) => (await chamar('/auth/login', { method: 'POST', body: { email, senha } })).data.token;
 
 async function login(page, email, senha, destino) {
-  await page.goto(`${FRONT}/login`);
+  const perfil = destino.startsWith('/admin') ? 'administrador' : destino.startsWith('/artesao') ? 'artesao' : 'comprador';
+  await page.goto(`${FRONT}/login?perfil=${perfil}`);
   await page.locator('input[type=email]').fill(email);
   await page.getByPlaceholder('Senha').fill(senha);
   await page.getByRole('checkbox').check({ force: true });

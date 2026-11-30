@@ -75,7 +75,7 @@ function pngGrande() {
     ok('Link inválido é recusado e oferece pedir outro', await aparece(page.getByRole('link', { name: 'Pedir novo link' })));
 
     // ── Alterar senha no perfil ──
-    await page.goto(`${FRONT}/login`);
+    await page.goto(`${FRONT}/login?perfil=artesao`);
     await page.locator('input[type=email]').fill(email);
     await page.getByPlaceholder('Senha').fill(senha);
     await page.getByRole('checkbox').check({ force: true });

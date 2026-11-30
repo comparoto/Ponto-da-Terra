@@ -44,8 +44,8 @@ function LoginContent() {
 
     setError('');
     setLoading(true);
-    // O perfil (comprador/artesão/admin) é definido pela conta no servidor, não pela opção escolhida
-    const resultado = await signIn(email, password, true); // o aceite dos Termos é obrigatório nesta tela
+    // O perfil escolhido é enviado e o servidor confere se a conta é desse tipo (senão recusa, sem abrir sessão)
+    const resultado = await signIn(email, password, true, role); // o aceite dos Termos é obrigatório nesta tela
     setLoading(false);
 
     if (!resultado.success || !resultado.data) {

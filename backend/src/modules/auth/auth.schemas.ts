@@ -35,6 +35,8 @@ export const loginBody = z
     email,
     senha: z.string().min(1).openapi({ example: 'comprador123' }),
     aceiteTermos: z.boolean().optional(),
+    /** Perfil escolhido na tela de login. Se vier e a conta for de outro tipo, o login é recusado (403). */
+    perfil: z.enum(['CONSUMIDOR', 'ARTESAO', 'ADMIN']).optional().openapi({ example: 'CONSUMIDOR' }),
   })
   .openapi('Login');
 

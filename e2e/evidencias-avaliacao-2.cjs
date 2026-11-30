@@ -15,8 +15,8 @@ const chamar = async (caminho, { token, method = 'GET', body } = {}) => {
   return r.json();
 };
 const logar = async (email, senha) => (await chamar('/auth/login', { method: 'POST', body: { email, senha } })).data.token;
-const entrarNaTela = async (page, email, senha) => {
-  await page.goto(`${FRONT}/login`);
+const entrarNaTela = async (page, email, senha, perfil = 'comprador') => {
+  await page.goto(`${FRONT}/login?perfil=${perfil}`);
   await page.locator('input[type=email]').fill(email);
   await page.getByPlaceholder('Senha').fill(senha);
   await page.getByRole('checkbox').check({ force: true });
@@ -87,7 +87,7 @@ const dormir = ms => new Promise(r => setTimeout(r, ms));
 
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
     const page = await ctx.newPage();
-    await entrarNaTela(page, 'artesao@pontodaterra.com', 'artesao123');
+    await entrarNaTela(page, 'artesao@pontodaterra.com', 'artesao123', 'artesao');
     await page.goto(`${FRONT}/notificacoes`);
     await dormir(2500);
     await page.screenshot({ path: path.join(PASTA, 'assincrono-notificacao-do-artesao.png'), clip: { x: 0, y: 0, width: 1366, height: 330 } });

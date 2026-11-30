@@ -67,7 +67,7 @@ const chamar = async (caminho, { token, method = 'GET', body } = {}) => {
     const email = `tc10-${Date.now()}@teste.com`;
     const cad = await chamar('/auth/cadastro', { method: 'POST', body: { nome: 'Artesã Teste TC10', email, senha: 'segredo1', tipo: 'ARTESAO', cidade: 'Olinda', estado: 'PE', especialidade: 'Barro', aceiteTermos: true } });
     const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
-    await page.goto(`${FRONT}/login`);
+    await page.goto(`${FRONT}/login?perfil=artesao`);
     await page.locator('input[type=email]').fill(email);
     await page.getByPlaceholder('Senha').fill('segredo1');
     await page.getByRole('checkbox').check({ force: true });
