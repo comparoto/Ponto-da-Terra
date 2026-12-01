@@ -455,7 +455,7 @@ O ganho **não é linear** (o tempo inclui criar as threads e carregar o `tsx`; 
 | [`backend/Dockerfile`](backend/Dockerfile) | Imagem da **API e do worker** (multi-stage, Node 22 Alpine, usuário sem privilégios, `HEALTHCHECK`, migrations ao iniciar) |
 | [`backend/docker-compose.completo.yml`](backend/docker-compose.completo.yml) | Pilha completa: PostgreSQL, Redis, API, worker e site |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI: lint, tipos, testes, build e **job que constrói as imagens e sobe a pilha conferindo `/api/health`** |
-| [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | CD para a Vercel após o CI na `main`; **só executa se os 4 segredos existirem** (sem eles, pula com aviso) |
+| [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | CD após o CI na `main`, sobre o commit aprovado: **publica as imagens da API e do site no GHCR** (sem segredo extra) e **faz o deploy na Vercel com teste de fumaça**; o deploy na Vercel **só executa com os 4 segredos** (hoje falta o `VERCEL_TOKEN`; sem eles, pula com aviso) |
 
 ```bash
 cd backend && docker compose -f docker-compose.completo.yml up --build -d

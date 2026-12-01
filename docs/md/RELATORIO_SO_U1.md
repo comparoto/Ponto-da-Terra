@@ -99,15 +99,23 @@ Comandos: `cd backend && docker compose -f docker-compose.completo.yml up --buil
 | Frontend | lint, tipos, `next build` |
 | **Imagens Docker** (novo) | depois dos dois anteriores: constrói a imagem da API e do site, **sobe a pilha com `docker compose` e confere `/api/health`**, derruba |
 
-### Entrega contínua (novo)
+### Entrega contínua
 
-`.github/workflows/deploy.yml` publica na **Vercel** quando o CI termina com sucesso na `main` (ou manualmente, por `workflow_dispatch`): `vercel pull` → `vercel build --prod` → `vercel deploy --prebuilt --prod`, primeiro a **API** (o build aplica as migrations no banco de produção), depois confere `/api/health` e só então publica o **site**.
+`.github/workflows/deploy.yml` roda quando o CI termina com sucesso na `main` (ou manualmente, em *Run workflow*) e publica **exatamente o commit aprovado no CI** (`head_sha`), não o que estiver na `main` naquele momento. Tem três etapas:
 
-**Estado real, sem rodeio:**
+| Etapa | O que faz | Precisa de segredo? |
+|---|---|---|
+| **Imagens (GHCR)** | Constrói e publica as imagens da **API/worker** e do **site** no GitHub Container Registry (`ghcr.io/comparoto/ponto-da-terra-api` e `-site`), com a etiqueta do commit (`sha-xxxxxxx`) e `latest` para a `main`. A imagem do site recebe a URL da API de produção por `--build-arg`. | **Não**: usa só o `GITHUB_TOKEN` do repositório |
+| **API (Vercel)** | `vercel deploy --prod` a partir de `backend/` (o mesmo caminho do deploy manual; a Vercel compila e aplica as migrations), depois **teste de fumaça**: `/api/health` com banco e Redis `ok` e o painel de monitoramento negando acesso sem token (401). Registra o ambiente `producao-api` no GitHub. | Sim |
+| **Site (Vercel)** | Só depois da API: `vercel deploy --prod` na raiz e teste de fumaça de `/vitrine` e `/login` (200). Registra o ambiente `producao-site`. | Sim |
 
-- O deploy atual do projeto continua sendo feito **manualmente por linha de comando** ([DEPLOY_VERCEL.md](DEPLOY_VERCEL.md)); a conexão automática Vercel↔GitHub não está ligada.
-- O workflow de deploy **só executa se os 4 segredos existirem** no repositório (`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API`, `VERCEL_PROJECT_ID_SITE`; onde achar cada um está no cabeçalho do arquivo). Sem eles o job termina com um aviso e **pula o deploy**, sem quebrar o CI. Os segredos são do dono da conta na Vercel; eles não estão no repositório e não foram criados por esta entrega.
-- Os dois workflows tiveram a sintaxe validada localmente (YAML válido, jobs e dependências conferidos). **Não foram executados no GitHub Actions** por esta entrega: a primeira execução real acontecerá no pull request; o deploy só ao configurar os segredos e fazer merge na `main`.
+Os segredos das etapas da Vercel são `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API` e `VERCEL_PROJECT_ID_SITE` (como obter cada um: [DEPLOY_VERCEL.md](DEPLOY_VERCEL.md#deploy-automático-pelo-pipeline-github-actions)). Sem eles, essas etapas são **puladas** com um aviso que lista exatamente o que falta, e o CI continua verde.
+
+**Estado real, sem rodeio (conferido em 01/12/2026):**
+
+- **Executado no GitHub Actions, com sucesso** ([execução manual a partir da branch do pipeline](https://github.com/comparoto/Ponto-da-Terra/actions/runs/46768309059)): as duas imagens foram **construídas e publicadas no GHCR**, e a verificação de segredos apontou `VERCEL_TOKEN` como o único que faltava, pulando as etapas da Vercel como previsto. Os workflows passam no `actionlint` sem avisos.
+- **As etapas de deploy na Vercel ainda não foram executadas de ponta a ponta pelo pipeline**, porque o `VERCEL_TOKEN` só pode ser gerado pelo dono da conta na Vercel e ainda não está cadastrado (`VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API` e `VERCEL_PROJECT_ID_SITE` já estão). Elas usam o mesmo comando do deploy manual, que foi executado e verificado em produção em 30/11/2026, mas o caminho "pelo GitHub Actions" só estará provado depois da primeira execução com o token.
+- Até lá, o deploy em produção continua sendo feito **manualmente** por linha de comando ([DEPLOY_VERCEL.md](DEPLOY_VERCEL.md)). A conexão automática Vercel↔GitHub não está ligada.
 - Por segurança, o `vercel.json` já bloqueia deploy automático de outras branches (previews usam o mesmo banco de produção).
 
 ## 4. Cenários de carga e orçamento
@@ -189,5 +197,5 @@ cd ../e2e && node gerar-graficos-aed-so.cjs
 
 - Os cenários e o orçamento partem de **hipóteses de uso**, não de dados reais.
 - O módulo de threads demonstra o conceito sobre memória compartilhada em um processo; não substitui a reserva transacional do banco.
-- O deploy automático depende de segredos que o dono da conta Vercel precisa cadastrar; os workflows não rodaram no GitHub ainda.
+- O deploy automático na Vercel depende do `VERCEL_TOKEN`, que o dono da conta precisa gerar e cadastrar; a publicação das imagens no GHCR já roda sem ele (Seção 3).
 - A imagem da API tem 967 MB.
