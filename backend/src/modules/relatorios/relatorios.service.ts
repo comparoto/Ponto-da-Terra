@@ -21,11 +21,24 @@ const dinheiro = (v: Prisma.Decimal | number | null | undefined) => Math.round(N
 
 export const BUSCAS_KEY = 'busca:termos';
 
-/** Registra o termo buscado na vitrine (para "peças mais buscadas" — HU9). Falha silenciosa. */
+const TERMO_DE_BUSCA = /^[\p{L}\p{N}][\p{L}\p{N}' -]*$/u;
+
+/**
+ * Um termo só entra no ranking de "mais buscados" se parecer uma busca de verdade: começa com letra ou número e tem só
+ * letras (com acento), números, espaço, hífen e apóstrofo, de 2 a 60 caracteres e até 6 palavras. Isso barra o que não é
+ * busca (trechos de SQL ou HTML, símbolos, textos enormes), para que um visitante não consiga encher de lixo o painel do
+ * administrador. A busca em si continua funcionando para qualquer texto: o filtro vale só para o ranking.
+ */
+export function termoDeBuscaValido(termo: string): boolean {
+  const t = termo.trim();
+  return t.length >= 2 && t.length <= 60 && t.split(/\s+/).length <= 6 && TERMO_DE_BUSCA.test(t);
+}
+
+/** Registra o termo buscado na vitrine (para "peças mais buscadas" — HU9), se for um termo válido. Falha silenciosa. */
 export function registrarBusca(termo: string) {
   const redis = getRedis();
-  const normalizado = termo.trim().toLowerCase().slice(0, 60);
-  if (redis && normalizado.length >= 2) void redis.zincrby(BUSCAS_KEY, 1, normalizado).catch(() => undefined);
+  const normalizado = termo.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (redis && termoDeBuscaValido(normalizado)) void redis.zincrby(BUSCAS_KEY, 1, normalizado).catch(() => undefined);
 }
 
 export type Periodo = { de: Date; ate: Date };
@@ -71,7 +84,7 @@ export const relatoriosService = {
           SELECT date_trunc('day', "dataPedido") AS dia, SUM("valorTotal")::float AS receita, COUNT(*)::int AS pedidos
           FROM "Pedido" WHERE "status" IN (${pagosSql}) AND "dataPedido" BETWEEN ${de} AND ${ate}
           GROUP BY 1 ORDER BY 1`,
-        termos: () => getRedis()?.zrevrange(BUSCAS_KEY, 0, 9, 'WITHSCORES').catch(() => [] as string[]) ?? Promise.resolve([] as string[]),
+        termos: () => getRedis()?.zrevrange(BUSCAS_KEY, 0, 39, 'WITHSCORES').catch(() => [] as string[]) ?? Promise.resolve([] as string[]),
       },
       opcoes,
     );
@@ -79,7 +92,11 @@ export const relatoriosService = {
     const nomes = await prisma.artesao.findMany({ where: { id: { in: porArtesao.map(a => a.artesaoId) } }, select: { id: true, usuario: { select: { nome: true } } } });
     const nomePorId = new Map(nomes.map(n => [n.id, n.usuario.nome]));
     const termosLista: { termo: string; buscas: number }[] = [];
-    for (let i = 0; i < termos.length; i += 2) termosLista.push({ termo: termos[i], buscas: Number(termos[i + 1]) });
+    // Lê mais candidatos do que mostra (40) e descarta os inválidos: assim o que já estava gravado antes do filtro
+    // existir também deixa de aparecer, sem mexer nos dados.
+    for (let i = 0; i < termos.length && termosLista.length < 10; i += 2) {
+      if (termoDeBuscaValido(termos[i])) termosLista.push({ termo: termos[i], buscas: Number(termos[i + 1]) });
+    }
 
     return {
       periodo: { de, ate },
