@@ -1,9 +1,17 @@
-name: Deploy (Vercel)
+name: CD (entrega e deploy em nuvem)
 
-# Entrega contínua (SO · Unidade 1). Roda quando o CI termina com sucesso na main (ou manualmente).
-# Precisa de 4 segredos no repositório (Settings → Secrets and variables → Actions); sem eles o deploy é PULADO,
-# e o fluxo manual por linha de comando descrito em docs/md/DEPLOY_VERCEL.md continua valendo:
-#   VERCEL_TOKEN              token da conta (vercel.com/account/tokens)
+# Entrega contínua (SO · Unidade 1). Roda quando o CI termina com sucesso na main (ou manualmente, em "Run workflow").
+# Sempre publica exatamente o commit que passou no CI (head_sha), nunca "o que estiver na main agora".
+#
+# O que faz:
+#   1. imagens  Publica as imagens Docker da API/worker e do site no GitHub Container Registry (ghcr.io), versionadas
+#               pelo commit. Usa só o GITHUB_TOKEN do próprio repositório: não precisa de nenhum segredo a mais.
+#   2. api      Faz o deploy da API na Vercel, depois confere /api/health (banco e Redis) e o acesso do painel (401).
+#   3. site     Faz o deploy do site na Vercel e confere /vitrine e /login.
+#
+# Os passos 2 e 3 precisam de 4 segredos (Settings → Secrets and variables → Actions). Sem eles são PULADOS com um aviso,
+# e o fluxo manual descrito em docs/md/DEPLOY_VERCEL.md continua valendo:
+#   VERCEL_TOKEN              token da conta (vercel.com/account/tokens), com escopo no time dono dos projetos
 #   VERCEL_ORG_ID             id do time (.vercel/project.json → orgId)
 #   VERCEL_PROJECT_ID_API     id do projeto da API   (backend/.vercel/project.json → projectId)
 #   VERCEL_PROJECT_ID_SITE    id do projeto do site  (.vercel/project.json → projectId)
@@ -15,12 +23,100 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-producao
+  group: cd-producao
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  API_URL: https://ponto-da-terra-api.vercel.app
+  SITE_URL: https://ponto-da-terra-eight.vercel.app
+
 jobs:
+  imagens:
+    name: Publicar imagem (${{ matrix.nome }}) no GHCR
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: api
+            contexto: backend
+            arquivo: backend/Dockerfile
+            argumentos: ''
+          - nome: site
+            contexto: .
+            arquivo: Dockerfile
+            argumentos: NEXT_PUBLIC_API_URL=https://ponto-da-terra-api.vercel.app/api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Definir nome e etiquetas da imagem
+        id: nomes
+        env:
+          RAMO: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+          NOME: ${{ matrix.nome }}
+        run: |
+          repo="${GITHUB_REPOSITORY,,}"          # o GHCR exige minúsculas
+          img="ghcr.io/${repo}-${NOME}"
+          tags="${img}:sha-${SHA::7}"
+          # "latest" só para a main; execuções manuais em outras branches ficam só com a etiqueta do commit
+          if [ "$RAMO" = "main" ]; then tags="${tags}"$'\n'"${img}:latest"; fi
+          {
+            echo "img=${img}"
+            echo "tags<<EOF"
+            echo "${tags}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir e publicar
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.contexto }}
+          file: ${{ matrix.arquivo }}
+          push: true
+          tags: ${{ steps.nomes.outputs.tags }}
+          build-args: ${{ matrix.argumentos }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.SHA }}
+          cache-from: type=gha,scope=${{ matrix.nome }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.nome }}
+
+      - name: Resumo
+        env:
+          TAGS: ${{ steps.nomes.outputs.tags }}
+          NOME: ${{ matrix.nome }}
+        run: |
+          {
+            echo "### Imagem publicada (${NOME})"
+            echo
+            echo "Commit: \`${SHA::7}\`"
+            echo
+            echo '```'
+            echo "${TAGS}"
+            echo '```'
+            echo "Para baixar: \`docker pull $(echo "${TAGS}" | head -n 1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   verificar-segredos:
-    name: Verificar segredos
+    name: Verificar segredos da Vercel
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     outputs:
@@ -33,59 +129,117 @@ jobs:
           VERCEL_PROJECT_ID_API: ${{ secrets.VERCEL_PROJECT_ID_API }}
           VERCEL_PROJECT_ID_SITE: ${{ secrets.VERCEL_PROJECT_ID_SITE }}
         run: |
-          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID_API" ] && [ -n "$VERCEL_PROJECT_ID_SITE" ]; then
+          faltando=""
+          for nome in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID_API VERCEL_PROJECT_ID_SITE; do
+            if [ -z "${!nome}" ]; then faltando="${faltando} ${nome}"; fi
+          done
+          if [ -z "$faltando" ]; then
             echo "configurado=true" >> "$GITHUB_OUTPUT"
           else
             echo "configurado=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Segredos da Vercel não configurados: deploy pulado."
+            echo "::notice::Deploy na Vercel pulado. Segredos que faltam:${faltando}"
+            {
+              echo "### Deploy na Vercel pulado"
+              echo
+              echo "Segredos que faltam no repositório:${faltando}"
+              echo
+              echo "Cadastre em Settings → Secrets and variables → Actions e rode este workflow de novo (Run workflow)."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
   api:
-    name: Deploy da API
+    name: Deploy da API (Vercel)
     needs: verificar-segredos
     if: needs.verificar-segredos.outputs.configurado == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: producao-api
+      url: https://ponto-da-terra-api.vercel.app
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_API }}
-    defaults:
-      run:
-        working-directory: backend
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Puxar a configuração do projeto
-        run: npx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
-      - name: Build (aplica as migrations no banco de produção)
-        run: npx vercel@latest build --prod --token="$VERCEL_TOKEN"
-      - name: Publicar
-        id: publicar
-        run: echo "url=$(npx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN")" >> "$GITHUB_OUTPUT"
-      - name: Conferir a saúde da API publicada
+
+      # Mesmo caminho do deploy manual (vercel deploy --prod a partir de backend/): a Vercel compila e roda as migrations.
+      - name: Publicar na Vercel
+        working-directory: backend
         run: |
-          for i in $(seq 1 10); do
-            if curl -fsS https://ponto-da-terra-api.vercel.app/api/health; then exit 0; fi
+          set -o pipefail
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" --meta commit="${SHA}" 2>&1 | tee deploy.log
+          if grep -q '"status": "error"' deploy.log; then
+            echo "::error::A Vercel recusou o deploy da API."
+            exit 1
+          fi
+
+      - name: Teste de fumaça da API publicada
+        run: |
+          ok=0
+          for _ in $(seq 1 10); do
+            resp="$(curl -fsS "$API_URL/api/health" || true)"
+            if echo "$resp" | grep -q '"banco":"ok"' && echo "$resp" | grep -q '"redis":"ok"'; then ok=1; break; fi
             sleep 6
           done
-          exit 1
+          echo "health: $resp"
+          [ "$ok" = "1" ] || { echo "::error::/api/health não respondeu com banco e Redis ok."; exit 1; }
+          codigo="$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/api/admin/monitoramento")"
+          echo "painel de monitoramento sem token: HTTP $codigo (esperado 401)"
+          [ "$codigo" = "401" ] || { echo "::error::O painel deveria negar o acesso sem token."; exit 1; }
+          {
+            echo "### API publicada"
+            echo
+            echo "Commit \`${SHA::7}\` em $API_URL. /api/health com banco e Redis ok; painel de monitoramento negando acesso sem token (401)."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   site:
-    name: Deploy do site
+    name: Deploy do site (Vercel)
     needs: [verificar-segredos, api]
     if: needs.verificar-segredos.outputs.configurado == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: producao-site
+      url: https://ponto-da-terra-eight.vercel.app
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_SITE }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
-      - run: npx vercel@latest build --prod --token="$VERCEL_TOKEN"
-      - run: npx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      - name: Publicar na Vercel
+        run: |
+          set -o pipefail
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" --meta commit="${SHA}" 2>&1 | tee deploy.log
+          if grep -q '"status": "error"' deploy.log; then
+            echo "::error::A Vercel recusou o deploy do site."
+            exit 1
+          fi
+
+      - name: Teste de fumaça do site publicado
+        run: |
+          for rota in /vitrine /login; do
+            ok=0
+            for _ in $(seq 1 10); do
+              codigo="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL$rota")"
+              if [ "$codigo" = "200" ]; then ok=1; break; fi
+              sleep 6
+            done
+            echo "$rota: HTTP $codigo"
+            [ "$ok" = "1" ] || { echo "::error::$rota não respondeu 200."; exit 1; }
+          done
+          {
+            echo "### Site publicado"
+            echo
+            echo "Commit \`${SHA::7}\` em $SITE_URL. /vitrine e /login respondendo 200."
+          } >> "$GITHUB_STEP_SUMMARY"

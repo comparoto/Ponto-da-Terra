@@ -123,6 +123,21 @@ Pela linha de comando, o passo de conectar é `npx vercel git connect https://gi
 
 A partir daí, cada merge no `main` publica a API (com `prisma migrate deploy`) e o site. Até lá, o deploy continua manual, como abaixo.
 
+## Deploy automático pelo pipeline (GitHub Actions)
+
+Alternativa à conexão Git acima, sem instalar o app da Vercel no repositório: o workflow [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml) publica a API e o site a cada merge na `main` (depois do CI verde) e confere o resultado. Precisa de 4 segredos em **Settings → Secrets and variables → Actions** do repositório:
+
+| Segredo | Onde achar |
+|---|---|
+| `VERCEL_TOKEN` | vercel.com/account/tokens → **Create Token**, com a conta que tem acesso ao time, **Scope = time `ponto-da-terra`** e validade definida. O valor aparece uma única vez. **Só o dono da conta consegue gerar.** |
+| `VERCEL_ORG_ID` | `orgId` em `.vercel/project.json` |
+| `VERCEL_PROJECT_ID_API` | `projectId` em `backend/.vercel/project.json` |
+| `VERCEL_PROJECT_ID_SITE` | `projectId` em `.vercel/project.json` |
+
+Cadastre o token sem passar o valor por chat ou arquivo: `gh secret set VERCEL_TOKEN` (o terminal pede o valor com a digitação oculta). Depois, em **Actions → CD → Run workflow**, rode uma vez na `main` para provar o caminho. Os identificadores (`orgId` e `projectId`) não são sensíveis; o token é, e se vazar deve ser revogado na mesma página em que foi criado.
+
+O mesmo workflow já publica as imagens Docker no GitHub Container Registry sem nenhum segredo (`ghcr.io/comparoto/ponto-da-terra-api` e `-site`).
+
 ## E-mails de verdade (opcional)
 
 Sem `SMTP_URL`, os e-mails (notificações e "Esqueci minha senha") só aparecem nos logs da função. Para enviar de verdade, crie uma conta num provedor e adicione no projeto da API (Production):
