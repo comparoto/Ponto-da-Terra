@@ -10,7 +10,11 @@ RUN npm ci
 
 COPY . .
 
-ENV NEXT_TELEMETRY_DISABLED=1
+# A URL da API é gravada no código do site durante o build (NEXT_PUBLIC_*). O padrão serve ao ambiente local;
+# o pipeline de CD passa a URL de produção com --build-arg.
+ARG NEXT_PUBLIC_API_URL=http://localhost:3333/api
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
 RUN npm run build
 
