@@ -1,19 +1,15 @@
-import { Prisma, StatusProduto, StatusUsuario, TipoUsuario } from '@prisma/client';
-import { prisma } from '../../config/prisma';
+import { StatusUsuario, TipoUsuario } from '@prisma/client';
 import { invalidarCatalogo } from '../../shared/cache';
 import { badRequest, forbidden, notFound } from '../../shared/errors';
-import { metaPaginacao, paginar } from '../../shared/pagination';
+import { metaPaginacao } from '../../shared/pagination';
+import { usuariosRepository, type UsuarioComArtesao } from './usuarios.repository';
 
 /**
  * Moderação de contas pelo administrador (HU16): listar, suspender, inativar e reativar.
- * As rotas só validam a entrada e devolvem a resposta; as regras de negócio ficam aqui.
+ * As rotas só validam a entrada e devolvem a resposta; as regras de negócio ficam aqui e as consultas, no repositório.
  */
 
-const incluirUsuario = {
-  artesao: { select: { id: true, statusCadastro: true, _count: { select: { produtos: { where: { status: StatusProduto.ATIVO } } } } } },
-} satisfies Prisma.UsuarioInclude;
-
-const usuarioResposta = (u: Prisma.UsuarioGetPayload<{ include: typeof incluirUsuario }>) => ({
+const usuarioResposta = (u: UsuarioComArtesao) => ({
   id: u.id,
   nome: u.nome,
   email: u.email,
@@ -42,31 +38,19 @@ const TEXTO: Record<Restricao, { plural: string; singular: string }> = {
  */
 async function restringirConta(id: string, novoStatus: Restricao, motivo: string | null) {
   const texto = TEXTO[novoStatus];
-  const alvo = await prisma.usuario.findUnique({ where: { id }, select: { tipo: true, status: true } });
+  const alvo = await usuariosRepository.buscarSituacao(id);
   if (!alvo) throw notFound('Usuário não encontrado');
   if (alvo.tipo === TipoUsuario.ADMIN) throw forbidden(`Contas de administrador não podem ser ${texto.plural} por aqui`);
   if (alvo.status === novoStatus) throw badRequest(`A conta já está ${texto.singular}`);
 
-  const usuario = await prisma.usuario.update({
-    where: { id },
-    data: { status: novoStatus, motivoSuspensao: motivo, tokenVersion: { increment: 1 } },
-    include: incluirUsuario,
-  });
+  const usuario = await usuariosRepository.restringir(id, novoStatus, motivo);
   await invalidarCatalogo();
   return usuarioResposta(usuario);
 }
 
 export const usuariosAdminService = {
   async listar({ tipo, status, busca, page, limit }: FiltroUsuarios) {
-    const where: Prisma.UsuarioWhereInput = {
-      ...(tipo ? { tipo } : {}),
-      ...(status ? { status } : {}),
-      ...(busca ? { OR: [{ nome: { contains: busca, mode: 'insensitive' } }, { email: { contains: busca, mode: 'insensitive' } }] } : {}),
-    };
-    const [total, itens] = await prisma.$transaction([
-      prisma.usuario.count({ where }),
-      prisma.usuario.findMany({ where, include: incluirUsuario, orderBy: { dataCadastro: 'desc' }, ...paginar(page, limit) }),
-    ]);
+    const { total, itens } = await usuariosRepository.listar({ tipo, status, busca }, page, limit);
     return { itens: itens.map(usuarioResposta), meta: metaPaginacao(page, limit, total) };
   },
 
@@ -78,10 +62,10 @@ export const usuariosAdminService = {
 
   /** Restabelece o acesso (de suspensa ou inativa). Não mexe nas sessões: quem estava bloqueado já não tem token válido. */
   async reativar(id: string) {
-    const alvo = await prisma.usuario.findUnique({ where: { id }, select: { status: true } });
+    const alvo = await usuariosRepository.buscarSituacao(id);
     if (!alvo) throw notFound('Usuário não encontrado');
     if (alvo.status === StatusUsuario.ATIVO) throw badRequest('A conta já está ativa');
-    const usuario = await prisma.usuario.update({ where: { id }, data: { status: StatusUsuario.ATIVO, motivoSuspensao: null }, include: incluirUsuario });
+    const usuario = await usuariosRepository.reativar(id);
     await invalidarCatalogo();
     return usuarioResposta(usuario);
   },
