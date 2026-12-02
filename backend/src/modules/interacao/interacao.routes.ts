@@ -11,7 +11,7 @@ import { notificar } from '../../shared/eventos';
 import { metaPaginacao, paginacaoQuery, paginar } from '../../shared/pagination';
 import { entrada, validate } from '../../shared/validate';
 import { z } from '../../shared/zod';
-import { visivelNaVitrine } from '../produtos/produtos.service';
+import { visivelNaVitrine } from '../produtos/produtos.repository';
 
 /** Avaliações (HU17) e contato com o produtor (HU14). */
 export const interacaoRoutes = Router();

@@ -15,7 +15,7 @@ import { notificar, registrarEvento } from '../../shared/eventos';
 import { dinheiro } from '../../shared/serializers';
 import type { ErroCampo } from '../../shared/api-result';
 import { cotarPorArtesao } from '../carrinho/frete';
-import { visivelNaVitrine } from '../produtos/produtos.service';
+import { visivelNaVitrine } from '../produtos/produtos.repository';
 import { BoletoSimulado, CartaoSimulado, type DadosCartao, type MeioDePagamento, PixSimulado, validarCartao } from './gateway-simulado';
 import { somarDiasUteis } from './gateway-simulado';
 import { agendarExpiracao } from '../../jobs/serverless';

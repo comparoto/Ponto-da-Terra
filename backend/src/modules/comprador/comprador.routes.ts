@@ -8,7 +8,7 @@ import { forbidden, notFound } from '../../shared/errors';
 import { incluirProduto, produtoPublico } from '../../shared/serializers';
 import { entrada, validate } from '../../shared/validate';
 import { z } from '../../shared/zod';
-import { visivelNaVitrine } from '../produtos/produtos.service';
+import { visivelNaVitrine } from '../produtos/produtos.repository';
 import { produtoResposta } from '../produtos/produtos.schemas';
 
 /** Favoritos e carrinho guardados no servidor (acompanham o comprador entre aparelhos). */

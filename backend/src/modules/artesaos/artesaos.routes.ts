@@ -14,7 +14,7 @@ import { salvarImagem, uploadImagem } from '../../shared/upload';
 import { entrada, validate } from '../../shared/validate';
 import { z } from '../../shared/zod';
 import { UFS } from '../auth/auth.schemas';
-import { visivelNaVitrine } from '../produtos/produtos.service';
+import { visivelNaVitrine } from '../produtos/produtos.repository';
 import { produtoResposta } from '../produtos/produtos.schemas';
 
 export const artesaosRoutes = Router();

@@ -3,7 +3,7 @@ import { prisma } from '../../config/prisma';
 import { badRequest } from '../../shared/errors';
 import type { ErroCampo } from '../../shared/api-result';
 import { dinheiro } from '../../shared/serializers';
-import { visivelNaVitrine } from '../produtos/produtos.service';
+import { visivelNaVitrine } from '../produtos/produtos.repository';
 import { cotarPorArtesao } from './frete';
 
 export const MSG_LIMITE_ESTOQUE = 'Limite de estoque atingido para esta peça';
