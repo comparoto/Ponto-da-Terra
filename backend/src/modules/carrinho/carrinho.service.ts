@@ -1,9 +1,8 @@
 import { Prisma } from '@prisma/client';
-import { prisma } from '../../config/prisma';
 import { badRequest } from '../../shared/errors';
 import type { ErroCampo } from '../../shared/api-result';
 import { dinheiro } from '../../shared/serializers';
-import { visivelNaVitrine } from '../produtos/produtos.repository';
+import { carrinhoRepository } from './carrinho.repository';
 import { cotarPorArtesao } from './frete';
 
 export const MSG_LIMITE_ESTOQUE = 'Limite de estoque atingido para esta peça';
@@ -20,10 +19,7 @@ export async function calcularCarrinho(itensEntrada: ItemEntrada[], cep?: string
   const quantidades = new Map<string, number>();
   for (const { produtoId, quantidade } of itensEntrada) quantidades.set(produtoId, (quantidades.get(produtoId) ?? 0) + quantidade);
 
-  const produtos = await prisma.produto.findMany({
-    where: { id: { in: [...quantidades.keys()] }, ...visivelNaVitrine },
-    select: { id: true, titulo: true, preco: true, imagensUrls: true, artesaoId: true, estoque: { select: { quantidadeDisponivel: true } } },
-  });
+  const produtos = await carrinhoRepository.produtosParaCalculo([...quantidades.keys()]);
   const porId = new Map(produtos.map(p => [p.id, p]));
 
   const errors: ErroCampo[] = [];
