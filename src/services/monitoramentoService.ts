@@ -13,7 +13,6 @@ export type SondaApi = {
   rttMs: { min: number; mediana: number; p95: number; max: number };
   jitterMs: number;
 };
-
 export type MonitoramentoApi = {
   geradoEm: string;
   janelaSegundos: number;
@@ -35,11 +34,30 @@ export type MonitoramentoApi = {
   processo: {
     memoriaRssMb: number;
     memoriaHeapMb: number;
+    memoriaHeapTotalMb: number;
+    usoHeapPct: number;
+    memoriaLivreSoMb: number;
+    memoriaTotalSoMb: number;
+    statusMemoria: 'normal' | 'atencao' | 'critico_oom';
     cpuUsuarioMs: number;
     cpuSistemaMs: number;
     cargaMedia1min: number;
     /** `null` em função serverless: o processo congela entre requisições e a medição não representa saturação. */
     lacoDeEventos: { p50Ms: number; p99Ms: number; maxMs: number } | null;
+  };
+  concorrencia: {
+    bufferCircular: {
+      ocupacao: number;
+      capacidade: number;
+      totalAmostrasColetadas: number;
+      alertasOomNoBuffer: number;
+    };
+    workerThreads: {
+      threadsAtivas: number;
+      consistente: boolean;
+      tentativasDeCas: number;
+      duracaoMs: number;
+    };
   };
   filaDeEventos: { pendentes: number; maisAntigoHaSegundos: number | null };
 };

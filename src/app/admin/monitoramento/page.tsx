@@ -161,14 +161,31 @@ function Painel() {
                 </Table>
               </Box>
             </SimpleGrid>
-
-            <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={4}>
+              
+              <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={4}>
               {m.processo.lacoDeEventos ? (
                 <CartaoMetrica titulo="Laço de eventos (p99)" valor={ms(m.processo.lacoDeEventos.p99Ms)} detalhe={`máx ${ms(m.processo.lacoDeEventos.maxMs)} · alto = processo saturado`} />
               ) : (
                 <CartaoMetrica titulo="Laço de eventos (p99)" valor="n/d" detalhe="função serverless: o processo congela entre requisições, a medição não vale" />
               )}
-              <CartaoMetrica titulo="Memória (RSS)" valor={`${num(m.processo.memoriaRssMb)} MB`} detalhe={`heap ${num(m.processo.memoriaHeapMb)} MB`} />
+              <CartaoMetrica
+                titulo={`Memória (${m.processo.statusMemoria === 'critico_oom' ? 'ALERTA OOM' : m.processo.statusMemoria === 'atencao' ? 'Atenção' : 'Normal'})`}
+                valor={`${num(m.processo.memoriaRssMb)} MB`}
+                detalhe={`heap ${num(m.processo.memoriaHeapMb)}/${num(m.processo.memoriaHeapTotalMb)} MB (${num(m.processo.usoHeapPct)}%) · SO livre ${num(m.processo.memoriaLivreSoMb)} MB`}
+              />
+              <CartaoMetrica
+                titulo="Buffer Circular (AED)"
+                valor={`${m.concorrencia.bufferCircular.ocupacao}/${m.concorrencia.bufferCircular.capacidade}`}
+                detalhe={`${m.concorrencia.bufferCircular.totalAmostrasColetadas} amostras · ${m.concorrencia.bufferCircular.alertasOomNoBuffer} alertas OOM`}
+              />
+              <CartaoMetrica
+                titulo="Worker Threads (SO)"
+                valor={m.concorrencia.workerThreads.consistente ? `${m.concorrencia.workerThreads.threadsAtivas} threads OK` : 'Inconsistente'}
+                detalhe={`${m.concorrencia.workerThreads.tentativasDeCas} CAS · ${ms(m.concorrencia.workerThreads.duracaoMs)}`}
+              />
+            </SimpleGrid>
+
+            <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4}>
               <CartaoMetrica titulo="Eventos na fila (outbox)" valor={m.filaDeEventos.pendentes} detalhe={m.filaDeEventos.maisAntigoHaSegundos === null ? 'nenhum pendente' : `o mais antigo espera há ${duracao(m.filaDeEventos.maisAntigoHaSegundos)}`} />
               <CartaoMetrica titulo="Instância" valor={duracao(m.instancia.ativaHaSegundos)} detalhe={`${m.instancia.ambiente} · pid ${m.instancia.pid}`} />
             </SimpleGrid>
