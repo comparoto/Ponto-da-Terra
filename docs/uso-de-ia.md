@@ -2,9 +2,9 @@
 
 Projeto Integrador **Origem: Ponto da Terra** · Desenvolvimento Web · Avaliações 1 e 2
 
-Este arquivo segue o modelo da disciplina e é atualizado a cada etapa. Ele reúne o que o repositório consegue provar (principalmente o histórico de commits, em que o apoio da IA é marcado na mensagem) e remete, para o que não passou pelo Claude Code, ao log da 1ª unidade. Complementa o [log de uso de IA da 1ª unidade (Google Docs)](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing) e a [declaração detalhada da 2ª unidade](md/USO_DE_IA_2A_UNIDADE.md).
+Este arquivo segue o modelo da disciplina e é atualizado a cada etapa. Ele reúne o que o repositório consegue provar (principalmente o histórico de commits, em que o apoio da IA é marcado na mensagem) e remete, para o que não passou pelo Claude Code, ao log de uso de IA. Complementa o [log de uso de IA](Log-de-Uso-de-IA.pdf) e a [declaração detalhada da 2ª unidade](md/USO_DE_IA_2A_UNIDADE.md).
 
-> **Onde está cada registro:** o uso de IA da 1ª unidade (Fake API, frontend e outras ferramentas, de todos os integrantes) está no [log do Google Docs](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing). O da 2ª unidade está em [USO_DE_IA_2A_UNIDADE.md](md/USO_DE_IA_2A_UNIDADE.md), atualizado até 02/12/2026. Este arquivo organiza no formato da disciplina o que o histórico de commits consegue provar.
+> **Onde está cada registro:** o [log de uso de IA](Log-de-Uso-de-IA.pdf) traz um exemplo de cada ferramenta (Google Gemini, Claude e ChatGPT), no padrão da disciplina; o Gemini foi usado na 1ª unidade em código Java da atividade de concorrência (ID aleatório de pedido, expressões lambda, `CountDownLatch`), com validação por `javac` e `java` no terminal. O da 2ª unidade está em [USO_DE_IA_2A_UNIDADE.md](md/USO_DE_IA_2A_UNIDADE.md), atualizado até 02/12/2026. Este arquivo organiza no formato da disciplina o que o histórico de commits consegue provar.
 
 ---
 
@@ -19,7 +19,7 @@ A IA foi usada como **ferramenta de desenvolvimento**: escrita e revisão de có
 
 O que foi publicado em produção, as credenciais e os segredos (Vercel, token do GitHub, banco) são operados pelos integrantes; a IA não recebeu acesso a eles.
 
-**Autoria do projeto.** O projeto é da equipe de 7 integrantes (Iza Malafaia, Juliana Comparoto, Joanna Farias, Lucas Vinícius, Maria Luiza, Paulo Marrocos e Pedro Marrocos; ver o README e o histórico de commits). Este arquivo registra o **uso de IA**, e não a autoria do trabalho: o que cada pessoa entregou está no histórico de commits e nos documentos individuais (ADRs, análises de code smell e demais atividades). Os registros abaixo só contêm o que o repositório consegue provar sobre quem usou a ferramenta; os demais integrantes completam os seus.
+**Autoria do projeto.** O projeto é da equipe de 7 integrantes (Iza Malafaia, Juliana Comparoto, Joanna Farias, Lucas Vinícius, Maria Luiza, Paulo Marrocos e Pedro Marrocos; ver o README e o histórico de commits). Este arquivo registra o **uso de IA**, e não a autoria do trabalho: o que cada pessoa entregou está no histórico de commits e nos documentos individuais (ADRs, análises de code smell e demais atividades). Pelo histórico, os ADRs e as análises de code smell têm autores diferentes: ADR-001 (Juliana Comparoto), ADR-002 (Joanna Farias), ADR-003 (Paulo Marrocos), ADR-004 (Pedro Marrocos) e o ADR de controle de acesso por perfis (Lucas Vinícius); análise de code smell 1 (Juliana Comparoto), 2 (Joanna Farias), refatoração da moderação de contas (Paulo Marrocos) e do checkout (Pedro Marrocos). Os registros abaixo só contêm o que o repositório consegue provar sobre o uso de IA: os commits com a marca de IA e o log da 1ª unidade. A equipe declara que todo o desenvolvimento foi feito em conjunto pelos 7 integrantes, com auxílio de IA (Google Gemini, Claude e ChatGPT). O ChatGPT e o Gemini não deixam marca no repositório, por isso os usos específicos deles não aparecem nas tabelas abaixo.
 
 ---
 
@@ -27,11 +27,13 @@ O que foi publicado em produção, as credenciais e os segredos (Vercel, token d
 
 | Ferramenta | Finalidade de uso | Integrantes que utilizaram |
 |---|---|---|
-| **Claude Code** (Anthropic), no terminal e no VS Code, com acesso ao repositório | Backend, frontend, testes, documentação, Docker, CI/CD, módulos de AED e SO, correção de bugs | Paulo Marrocos (63 commits com o trailer `Co-Authored-By: Claude`) |
-| **Claude Code** (Anthropic) | Documentos de ADR e de refatoração de code smell (conforme as mensagens dos commits) | Pedro Marrocos (conta `Pedrinhosds16`; 12 commits com o trailer) |
-| ChatGPT, GitHub Copilot, Gemini ou outra | Não registrado por commits (não deixam marca no repositório) | Ver o [log do Google Docs](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing) |
+| **Claude Code** (Anthropic), no terminal e no VS Code, com acesso ao repositório | Backend, frontend, testes, documentação, Docker, CI/CD, módulos de AED e SO, correção de bugs | Paulo Marrocos (76 commits com o trailer `Co-Authored-By: Claude`, de 11/11 a 02/12/2026) |
+| **Claude Code** (Anthropic) | Documentos de ADR e de refatoração de code smell (conforme as mensagens dos commits) | Pedro Marrocos (4 commits com o trailer: 3 na conta Pedro Marrocos e 1 na conta `Pedrinhosds16`, de 16/11 e 26/11/2026) |
+| **GitHub Copilot** | Refatoração da série mensal de indicadores do artesão (commit `45fe6d1`, 16/11/2026, com o trailer `Co-authored-by: Copilot`) | Juliana Comparoto (autora do commit) |
+| **ChatGPT** (OpenAI) | Guia de apresentação de FCCPD (`docs/fccpd/FCCPD_Guia_Completo_Linguagens_e_Logs.pdf`: arquitetura distribuída e paralelismo dos relatórios; o arquivo traz metadados de geração por IA da OpenAI) e apoio geral a dúvidas e organização de ideias, conforme informado pela equipe | Equipe, em conjunto (Iza Malafaia, Juliana Comparoto, Joanna Farias, Lucas Vinícius, Maria Luiza, Paulo Marrocos e Pedro Marrocos) |
+| **Google Gemini** | Trechos de código Java, revisão de código e verificação de requisitos (1ª unidade, atividade de concorrência), conforme o [log de uso de IA](Log-de-Uso-de-IA.pdf) | Equipe, em conjunto (Iza Malafaia, Juliana Comparoto, Joanna Farias, Lucas Vinícius, Maria Luiza, Paulo Marrocos e Pedro Marrocos) |
 
-Como conferir os commits com apoio da IA: `git log --grep="Co-Authored-By: Claude"`. Commits antigos, e os de quem não usa o Claude Code, não têm a marca; por isso a tabela acima pode ser menor que o uso real.
+Como conferir os commits com apoio da IA: `git log --grep="Co-Authored-By: Claude"` (80 commits de Claude Code entre 174 na `main`, até 02/12/2026; os trailers citam os modelos Claude Sonnet 5.5 e Claude Opus 5.5) e `git log --grep="Co-authored-by: Copilot" -i` (1 commit). Commits antigos, e os de quem usa IA sem deixar a marca, não aparecem; por isso a tabela acima pode ser menor que o uso real.
 
 ---
 
@@ -41,16 +43,22 @@ Datas e descrições vêm do histórico do repositório (`git log`). Para cada u
 
 | Data | Ferramenta | Uso realizado | Parte do projeto impactada | Resultado incorporado? | Revisão feita pela equipe |
 |---|---|---|---|---|---|
+| 11/11/2026 | Claude Code | Integração do frontend com o backend (API, banco, filas), deploy na Vercel e fechamento das pontas soltas; menu no celular, troca e recuperação de senha, e-mails por SMTP e imagens otimizadas na fila; atualização para Zod 4 e Prisma 7; correção de contraste das etiquetas e de corrida nos favoritos | Frontend, backend, banco, filas, deploy | Sim | Roteiros de navegador em `e2e/` e CI nos commits; auditoria de dependências (0 vulnerabilidades em produção, conforme o commit) |
+| 16/11/2026 | Claude Code | Refatoração da moderação de contas (remove código duplicado e extrai o serviço), com relatório de code smell; backend sem `any` (respostas documentadas e entrada validada tipada); correção do teste de contrato no CI | Backend (admin), documentação | Sim | Testes automatizados e CI verde; relatório em `docs/code_smells/` (Paulo Marrocos) |
+| 16/11/2026 | Claude Code | Extração das etapas do checkout (Long Method para Extract Function) | Backend (compras) | Sim | Revisão de quem fez o commit (Pedro Marrocos, conta `Pedrinhosds16`) |
+| 16/11/2026 | GitHub Copilot | Refatoração da série mensal de indicadores do artesão | Backend (painel do artesão) | Sim | Commit de Juliana Comparoto, com o trailer do Copilot |
+| 22/11/2026 | Claude Code | ADR de revogação imediata de acesso (JWT e `tokenVersion`, hoje `adr-003`), com teste do cenário e medição de custo; eliminação do `any` por inferência, com verificação por lint; 2ª rodada dos 16 casos do plano de testes (16 aprovados, conforme o commit) | Autenticação, testes, documentação | Sim | Testes automatizados, lint no CI e relatório da rodada |
 | 22/11/2026 | Claude Code | Reorganização da documentação em `docs/`, índice e README no novo estilo, com os dados da integração | Documentação, README | Sim | Links conferidos e leitura de quem fez o commit antes de enviá-lo |
 | 23/11/2026 | Claude Code | Correção da página inicial (histórico de visualização lido como store externo, sem erro de hidratação); diagramas de classes e de casos de uso gerados dos arquivos-fonte | Frontend (home), documentação | Sim | Navegador e testes de tela (Playwright); diagramas regerados do schema |
 | 24/11/2026 | Claude Code | Relatórios do admin com consultas em paralelo (modo sequencial ou concorrente) e benchmark de paralelismo | Backend (relatórios), FCCPD | Sim | Testes de equivalência entre os dois modos; medições repetidas |
-| 25/11/2026 | Claude Code | Módulos independentes de estruturas de dados (AED) e de threads com condição de corrida (SO); painel de monitoramento de rede (só admin); Dockerfile e compose; ADR e documentos de code smell | Backend, painel do admin, infraestrutura, documentação | Sim | Testes automatizados (32 de AED, 6 de threads, 15 do painel), build das imagens e subida da pilha em contêiner |
+| 25/11/2026 | Claude Code | Módulos independentes de estruturas de dados (AED) e de threads com condição de corrida (SO); painel de monitoramento de rede (só admin); Dockerfile e compose; ADR-003 e documento de code smell da moderação de contas (Paulo Marrocos) | Backend, painel do admin, infraestrutura, documentação | Sim | Testes automatizados (32 de AED, 6 de threads, 15 do painel), build das imagens e subida da pilha em contêiner |
+| 26/11/2026 | Claude Code | ADR-004 (reserva atômica de estoque) e documento de code smell do checkout, de Pedro Marrocos (conforme as mensagens dos commits) | Documentação | Sim | Revisão de quem fez o commit |
 | 26/11/2026 | Claude Code | Relatórios de SO, dados de produção e correção do cartão "laço de eventos" no painel | Documentação, painel do admin | Sim | Medições em produção, captura de tela e teste automatizado |
 | 30/11/2026 | Claude Code | Correção do login: o perfil escolhido na tela passou a ser conferido pela API | Autenticação (frontend e backend) | Sim | Testes automatizados (216 passando), teste de tela local e em produção |
 | 01/12/2026 | Claude Code | Pipeline de CD (imagens no GHCR e deploy na Vercel); filtro dos termos do ranking "mais buscados" do painel | CI/CD, backend (relatórios) | Sim | Execução real do pipeline no GitHub (5 de 5 jobs), testes automatizados (233 passando) |
 | 02/12/2026 | Claude Code | Recomendação como API real (`GET /api/recomendacoes`, com cache) consumida pela home, com reserva local; `docs/api.md`, `docs/arquitetura.md` e este arquivo | Backend, frontend, documentação | Sim | Testes automatizados (11 novos), roteiro de navegador (a home chama a API e usa a reserva se ela falhar) |
 | 02/12/2026 | Claude Code | Separação de todos os módulos do backend em rota, controlador, service e repositório (nenhuma rota, controlador ou service fala com o banco, a não ser para abrir uma transação) | Backend (11 módulos), documentação | Sim | 250 testes passando, inclusive os do checkout e o de 50 compradores simultâneos; lint, tipos e build; um commit por módulo para poder desfazer |
-| 1ª unidade | Várias | Usos de outras ferramentas e de outros integrantes: ver o [log do Google Docs](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing) | Ver o log | Ver o log | Ver o log |
+| 1ª unidade | Google Gemini | ID aleatório de pedido, lambda e classes nativas do Java (`CountDownLatch`); revisão do código e dos requisitos | Atividade de concorrência (Java) | Conforme o log | Compilação e execução no terminal (`javac`, `java`), conferindo nos logs o bloqueio das compras acima do estoque e o estoque zerado sem falhas; explicações comparadas com o material da aula (conforme o [log](Log-de-Uso-de-IA.pdf)) |
 
 ---
 
@@ -98,7 +106,7 @@ Como a resposta foi usada:
 
 > A IA apontou que a recomendação rodava só no navegador e que o módulo em Python não era chamado pela aplicação; implementou a rota `/api/recomendacoes` com cache, passou a home a consumi-la (com o cálculo local como reserva) e atualizou a documentação. O resultado foi testado automaticamente e no navegador.
 
-Prompts de outras ferramentas e de outros integrantes: ver o [log do Google Docs](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing).
+Os pedidos ao Gemini na 1ª unidade estão descritos no [log de uso de IA](Log-de-Uso-de-IA.pdf).
 
 ---
 
@@ -107,11 +115,11 @@ Prompts de outras ferramentas e de outros integrantes: ver o [log do Google Docs
 - [ ] Entendimento do problema
 - [x] Pesquisa técnica (preços de nuvem para o orçamento, comportamento de função serverless)
 - [ ] Prototipação de telas
-- [ ] Estruturação do frontend (a 2ª unidade só registra a integração das telas com a API; a 1ª está no log do Google Docs)
-- [ ] Componentização (1ª unidade: ver o log do Google Docs)
+- [ ] Estruturação do frontend
+- [ ] Componentização
 - [x] Tipagem TypeScript (remoção do tipo `any`, com lint e teste)
 - [x] Consumo de API
-- [ ] Fake API (1ª unidade: ver o log do Google Docs)
+- [ ] Fake API
 - [x] Backend
 - [x] Banco de dados
 - [x] Autenticação
@@ -125,7 +133,7 @@ Prompts de outras ferramentas e de outros integrantes: ver o [log do Google Docs
 - [x] README
 - [x] Deploy
 - [x] Correção de bugs
-- [ ] Outro:
+- [x] Outro: refatoração de code smell (moderação de contas e checkout), ADRs, benchmarks e relatórios de AED, SO e FCCPD
 
 ---
 
@@ -156,7 +164,7 @@ Erros e sugestões inadequadas da IA que foram encontrados e corrigidos (a lista
 - **A recomendação "integrada" rodava só no navegador.** A documentação era honesta sobre isso, mas a rubrica pede uma API; foi corrigido nesta etapa.
 - **O módulo de recomendação em Python (outra disciplina) não é chamado pela aplicação.** Foi declarado como limite, e não integrado.
 
-Sugestões descartadas de outras ferramentas na 1ª unidade: ver o [log do Google Docs](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing).
+O log da 1ª unidade não registra sugestões descartadas do Gemini.
 
 ---
 
