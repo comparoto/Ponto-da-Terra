@@ -1,27 +1,17 @@
-import { Prisma, StatusPedido, TipoEvento } from '@prisma/client';
+import { type Prisma, StatusPedido, TipoEvento } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { badRequest, forbidden, notFound } from '../../shared/errors';
 import { notificar } from '../../shared/eventos';
-import { metaPaginacao, paginar } from '../../shared/pagination';
+import { metaPaginacao } from '../../shared/pagination';
 import { dinheiro } from '../../shared/serializers';
 import type { UsuarioAutenticado } from '../../types/express';
+import { type PedidoCompleto, pedidosRepository } from './pedidos.repository';
 
 /**
  * Pedidos (HU6, HU10, HU13 / TC12, TC13).
  * Um pedido pertence a UM artesão; vários pedidos formam uma compra (checkout).
  */
 
-export const incluirPedido = {
-  itens: { include: { produto: { select: { imagensUrls: true } } } },
-  entrega: { include: { endereco: true } },
-  historico: { orderBy: { criadoEm: 'asc' } },
-  compra: { select: { codigo: true, pagamento: { select: { metodo: true, status: true, parcelas: true } } } },
-  artesao: { select: { id: true, cidade: true, estado: true, usuario: { select: { nome: true, email: true } } } },
-  consumidor: { select: { id: true, usuario: { select: { nome: true, email: true } } } },
-  intervencoes: { orderBy: { criadoEm: 'asc' } },
-} satisfies Prisma.PedidoInclude;
-
-type PedidoCompleto = Prisma.PedidoGetPayload<{ include: typeof incluirPedido }>;
 type Visao = 'comprador' | 'artesao' | 'admin';
 
 const PAGOS: StatusPedido[] = [StatusPedido.PAGO, StatusPedido.EM_PRODUCAO, StatusPedido.DESPACHADO, StatusPedido.ENTREGUE];
@@ -104,8 +94,7 @@ export function pedidoDto(p: PedidoCompleto, visao: Visao, avaliados: Set<string
 }
 
 async function produtosAvaliados(consumidorId: string, produtoIds: string[]) {
-  const avaliacoes = await prisma.avaliacao.findMany({ where: { consumidorId, produtoId: { in: produtoIds } }, select: { produtoId: true } });
-  return new Set(avaliacoes.map(a => a.produtoId));
+  return new Set(await pedidosRepository.produtosAvaliados(consumidorId, produtoIds));
 }
 
 /** Transições que o ARTESÃO pode fazer (HU13). Pronta entrega pode ir direto de PAGO para DESPACHADO. */
@@ -143,10 +132,7 @@ function whereFiltroAdmin(filtro?: FiltroAdmin): Prisma.PedidoWhereInput {
 }
 
 async function listar(where: Prisma.PedidoWhereInput, page: number, limit: number) {
-  const [total, itens] = await prisma.$transaction([
-    prisma.pedido.count({ where }),
-    prisma.pedido.findMany({ where, include: incluirPedido, orderBy: { dataPedido: 'desc' }, ...paginar(page, limit) }),
-  ]);
+  const { total, itens } = await pedidosRepository.listar(where, page, limit);
   return { itens, meta: metaPaginacao(page, limit, total) };
 }
 
@@ -172,7 +158,7 @@ export const pedidosService = {
    * Pedido de outra pessoa → 404, sem revelar que ele existe.
    */
   async detalhe(usuario: UsuarioAutenticado, id: string) {
-    const pedido = await prisma.pedido.findUnique({ where: { id }, include: incluirPedido });
+    const pedido = await pedidosRepository.buscarCompleto(id);
     const visao: Visao | null =
       usuario.tipo === 'ADMIN' ? 'admin' : pedido?.consumidorId === usuario.consumidorId && usuario.consumidorId ? 'comprador' : pedido?.artesaoId === usuario.artesaoId && usuario.artesaoId ? 'artesao' : null;
     if (!pedido || !visao) throw notFound('Pedido não encontrado');
@@ -183,8 +169,7 @@ export const pedidosService = {
   /** HU13: artesão atualiza o status; "Postado/Despachado" exige código de rastreio. */
   async atualizarStatusArtesao(artesaoId: string, id: string, novo: StatusPedido, codigoRastreio?: string) {
     await prisma.$transaction(async tx => {
-      const [linha] = await tx.$queryRaw<{ artesaoId: string; status: StatusPedido; consumidorId: string }[]>`
-        SELECT "artesaoId", "status", "consumidorId" FROM "Pedido" WHERE "id" = ${id} FOR UPDATE`;
+      const linha = await pedidosRepository.travarParaArtesao(tx, id);
       if (!linha) throw notFound('Pedido não encontrado');
       if (linha.artesaoId !== artesaoId) throw forbidden('Este pedido pertence a outro artesão');
 
@@ -196,44 +181,42 @@ export const pedidosService = {
         ]);
       }
 
-      await tx.pedido.update({ where: { id }, data: { status: novo, historico: { create: { status: novo, autorId: artesaoId } } } });
+      await pedidosRepository.mudarStatus(tx, id, novo, artesaoId);
       if (novo === StatusPedido.DESPACHADO) {
-        await tx.entrega.update({ where: { pedidoId: id }, data: { codigoRastreio: codigoRastreio!.trim().toUpperCase(), dataPostagem: new Date() } });
+        await pedidosRepository.registrarPostagem(tx, id, codigoRastreio!.trim().toUpperCase());
       }
-      const consumidor = await tx.consumidor.findUniqueOrThrow({ where: { id: linha.consumidorId }, select: { usuarioId: true } });
+      const consumidor = await pedidosRepository.usuarioDoConsumidor(tx, linha.consumidorId);
       await notificar(tx, TipoEvento.PEDIDO_ATUALIZADO, { usuarioId: consumidor.usuarioId, pedidoId: id }, {
         status: novo,
         mensagem: MENSAGEM_STATUS[novo] ?? 'Seu pedido foi atualizado.',
         ...(novo === StatusPedido.DESPACHADO ? { codigoRastreio: codigoRastreio!.trim().toUpperCase() } : {}),
       });
     });
-    return prisma.pedido.findUniqueOrThrow({ where: { id }, include: incluirPedido }).then(p => pedidoDto(p, 'artesao'));
+    return pedidoDto(await pedidosRepository.buscarCompletoOuErro(id), 'artesao');
   },
 
   /** Comprador confirma o recebimento (DESPACHADO → ENTREGUE). */
   async confirmarRecebimento(consumidorId: string, id: string) {
     await prisma.$transaction(async tx => {
-      const [linha] = await tx.$queryRaw<{ consumidorId: string; status: StatusPedido; artesaoId: string }[]>`
-        SELECT "consumidorId", "status", "artesaoId" FROM "Pedido" WHERE "id" = ${id} FOR UPDATE`;
+      const linha = await pedidosRepository.travarParaComprador(tx, id);
       if (!linha || linha.consumidorId !== consumidorId) throw notFound('Pedido não encontrado');
       if (linha.status !== StatusPedido.DESPACHADO) throw badRequest('Só é possível confirmar o recebimento de pedidos despachados');
-      await tx.pedido.update({ where: { id }, data: { status: StatusPedido.ENTREGUE, historico: { create: { status: StatusPedido.ENTREGUE } } } });
+      await pedidosRepository.mudarStatus(tx, id, StatusPedido.ENTREGUE);
       await notificar(tx, TipoEvento.PEDIDO_ATUALIZADO, { artesaoId: linha.artesaoId, pedidoId: id }, {
         status: StatusPedido.ENTREGUE,
         mensagem: 'O comprador confirmou o recebimento do pedido.',
       });
     });
-    const pedido = await prisma.pedido.findUniqueOrThrow({ where: { id }, include: incluirPedido });
+    const pedido = await pedidosRepository.buscarCompletoOuErro(id);
     const avaliados = await produtosAvaliados(consumidorId, pedido.itens.map(i => i.produtoId));
     return pedidoDto(pedido, 'comprador', avaliados);
   },
 
   /** HU10: nota de intervenção interna do admin, vinculada ao log do pedido. */
   async registrarIntervencao(adminUsuarioId: string, id: string, nota: string) {
-    const existe = await prisma.pedido.findUnique({ where: { id }, select: { id: true } });
-    if (!existe) throw notFound('Pedido não encontrado');
-    await prisma.intervencaoPedido.create({ data: { pedidoId: id, adminId: adminUsuarioId, nota } });
-    return prisma.pedido.findUniqueOrThrow({ where: { id }, include: incluirPedido }).then(p => pedidoDto(p, 'admin'));
+    if (!(await pedidosRepository.existe(id))) throw notFound('Pedido não encontrado');
+    await pedidosRepository.criarIntervencao(id, adminUsuarioId, nota);
+    return pedidoDto(await pedidosRepository.buscarCompletoOuErro(id), 'admin');
   },
 
   PAGOS,
