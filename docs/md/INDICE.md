@@ -17,6 +17,8 @@
 |---|---|
 | [RELATORIO_2A_RODADA_TESTES.md](RELATORIO_2A_RODADA_TESTES.md) | 2ª rodada dos 16 casos de teste do plano v3, com status e observação de cada caso |
 | [RELATORIO_TESTES.md](RELATORIO_TESTES.md) | Histórico dos testes durante o desenvolvimento: defeitos encontrados e corrigidos, segurança, carga e desempenho do cache |
+| [../api.md](../api.md) | API: convenções, exemplos reais de requisição e resposta e a tabela com todas as rotas (gerada do Swagger) |
+| [../arquitetura.md](../arquitetura.md) | Arquitetura: visão geral, camadas do backend e do frontend, comparação com a estrutura sugerida pela disciplina e decisões |
 | [EVIDENCIAS_AVALIACAO_2.md](EVIDENCIAS_AVALIACAO_2.md) | Evidências da Avaliação 2: banco de dados, recomendação, assíncrono e cache. As capturas ficam em [`evidencias/`](../evidencias) |
 
 ## Computação concorrente, paralela e distribuída (FCCPD)
@@ -46,6 +48,7 @@
 | [REFATORACAO_MODERACAO_CONTAS.md](../code_smells/REFATORACAO_MODERACAO_CONTAS.md) | Atividade individual de code smells: refatoração da moderação de contas |
 | [REFATORACAO_CHECKOUT_LONG_METHOD.md](../code_smells/REFATORACAO_CHECKOUT_LONG_METHOD.md) | Atividade individual de code smells: refatoração do checkout (*Long Method*) |
 | [ANALISE_CODE_SMELLS.md](ANALISE_CODE_SMELLS.md) | Análise de code smells do código |
+| [../uso-de-ia.md](../uso-de-ia.md) | **Declaração de uso de IA no modelo da disciplina** (ferramentas, registro datado, prompts, validação e limitações) |
 | [USO_DE_IA_2A_UNIDADE.md](USO_DE_IA_2A_UNIDADE.md) | Declaração de uso de IA na 2ª unidade: onde foi usada, como foi verificada e erros corrigidos |
 
 ## Instruções para agentes de IA

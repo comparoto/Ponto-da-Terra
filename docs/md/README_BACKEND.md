@@ -89,6 +89,7 @@ backend/
 │       ├── compras/          # checkout atômico + gateway de pagamento simulado (Strategy)
 │       ├── pedidos/          # status, rastreio, linha do tempo, visão do admin
 │       ├── interacao/        # avaliações e contato com o produtor
+│       ├── recomendacoes/    # recomendação por similaridade (rota, service, repositório e regras puras)
 │       ├── relatorios/       # indicadores do admin e do artesão (consultas em paralelo)
 │       └── admin/            # curadoria, usuários, dashboard
 └── tests/                    # Jest (integração) e carga/ (k6)
@@ -108,12 +109,12 @@ backend/
 
 ## Rotas
 
-São 69 operações em 60 caminhos, todas documentadas no Swagger. Principais grupos:
+São 71 operações em 62 caminhos, todas documentadas no Swagger (a lista completa, com exemplos reais, está em [`docs/api.md`](../api.md)). Principais grupos:
 
 | Área | Rotas |
 |---|---|
 | Autenticação | `POST /api/auth/cadastro`, `/login` (ambos aceitam `aceiteTermos`, que grava a data do aceite), `/logout`, `GET/PUT/DELETE /api/me` (o perfil traz `termosAceitosEm` e a situação do cadastro do artesão), `PUT /api/me/senha` (troca com a senha atual), `POST /api/auth/esqueci-senha` e `/redefinir-senha` (link por e-mail, uso único, 60 min) |
-| Vitrine | `GET /api/produtos` (filtros, paginação, cache), `GET /api/produtos/:id`, `GET /api/categorias`, `GET /api/produtos/:id/avaliacoes` |
+| Vitrine | `GET /api/produtos` (filtros, paginação, cache), `GET /api/produtos/:id`, `GET /api/categorias`, `GET /api/produtos/:id/avaliacoes`, `GET /api/recomendacoes` (recomendação por similaridade, com cache) |
 | Artesão | peças (`/api/artesao/produtos`, `POST/PUT/DELETE /api/produtos`, estoque, fotos), perfil e fotos, `/api/artesao/pedidos`, `/api/artesao/mensagens`, `/api/artesao/indicadores`, `/api/artesao/checklist` |
 | Compra | `POST /api/carrinho/calcular`, `GET /api/frete`, `POST /api/checkout`, `GET /api/compras/:codigo`, `POST /api/compras/:codigo/pagamento`, `POST /api/pagamentos/webhook`, `GET /api/pagamentos/:tx/boleto.pdf` |
 | Comprador | `GET /api/comprador/favoritos`, `POST/DELETE /api/favoritos/:produtoId`, `GET/PUT /api/carrinho` (sacola salva na conta), `GET /api/comprador/pedidos`, `GET /api/pedidos/:id`, `POST /api/pedidos/:id/confirmar-recebimento`, `POST /api/avaliacoes`, `POST /api/produtos/:id/mensagens` |

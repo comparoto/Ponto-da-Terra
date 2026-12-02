@@ -25,6 +25,7 @@ import { authRoutes } from './modules/auth/auth.routes';
 import { carrinhoRoutes } from './modules/carrinho/carrinho.routes';
 import { notificacoesRoutes } from './modules/notificacoes/notificacoes.routes';
 import { produtosRoutes } from './modules/produtos/produtos.routes';
+import { recomendacoesRoutes } from './modules/recomendacoes/recomendacoes.routes';
 import { ok } from './shared/api-result';
 import { rotaNaoEncontrada, tratarErros } from './shared/error-handler';
 import { medirRequisicoes } from './shared/metricas';
@@ -87,6 +88,7 @@ export function criarApp() {
 
   api.use(authRoutes);
   api.use(produtosRoutes);
+  api.use(recomendacoesRoutes);
   api.use(artesaosRoutes);
   api.use(carrinhoRoutes);
   api.use(notificacoesRoutes);

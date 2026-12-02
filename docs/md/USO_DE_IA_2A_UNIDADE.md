@@ -1,5 +1,7 @@
 # Uso de IA na 2ª unidade
 
+> **A declaração no formato exigido pela disciplina está em [`docs/uso-de-ia.md`](../uso-de-ia.md).** Este arquivo é o registro detalhado da 2ª unidade, que ela complementa.
+
 Este documento declara como a IA generativa foi usada no desenvolvimento da 2ª unidade do **Origem: Ponto da Terra** (integração do frontend com o backend, testes e documentação). Complementa o log de uso de IA da 1ª unidade, listado no [README](../../README.md).
 
 ## Ferramenta e forma de uso

@@ -1,15 +1,15 @@
 # Evidências da Avaliação 2
 
-Este documento reúne as evidências pedidas nos "Entregáveis da Avaliação 2" e diz onde está cada um dos itens da lista. As evidências abaixo foram coletadas em **22/11/2026**, em ambiente local (Windows 11, PostgreSQL 16 e Redis 7 em Docker, API, worker de filas e site rodando), com o código da branch `integracao-backend` já com a `juliana-backend` incorporada.
+Este documento reúne as evidências pedidas nos "Entregáveis da Avaliação 2" e diz onde está cada um dos itens da lista. A evidência de **recomendação** foi atualizada em **02/12/2026** (o cálculo passou do navegador para a API). As demais evidências abaixo foram coletadas em **22/11/2026**, em ambiente local (Windows 11, PostgreSQL 16 e Redis 7 em Docker, API, worker de filas e site rodando), com o código da branch `integracao-backend` já com a `juliana-backend` incorporada.
 
 ## Situação de cada entregável
 
 | Entregável | Onde está | Situação |
 |---|---|---|
-| Repositório GitHub final | [github.com/comparoto/Ponto-da-Terra](https://github.com/comparoto/Ponto-da-Terra), branch `integracao-backend` ([README](../../README.md)) | Frontend, backend e instruções de execução. Ainda não está na `main` |
-| Deploy final | [Site](https://ponto-da-terra-eight.vercel.app) · [API](https://ponto-da-terra-api.vercel.app/api/health) ([DEPLOY_VERCEL.md](DEPLOY_VERCEL.md)) | Publicado em 23/11/2026 com o código da `main`, incluindo a recomendação. Conferido em produção: logins, estoque das peças, Swagger (69 operações) e a seção "Feitas para você" |
+| Repositório GitHub final | [github.com/comparoto/Ponto-da-Terra](https://github.com/comparoto/Ponto-da-Terra), branch `integracao-backend` ([README](../../README.md)) | Frontend, backend e instruções de execução. Está na `main`, e as mudanças entram por pull request com o CI verde |
+| Deploy final | [Site](https://ponto-da-terra-eight.vercel.app) · [API](https://ponto-da-terra-api.vercel.app/api/health) ([DEPLOY_VERCEL.md](DEPLOY_VERCEL.md)) | Publicado a cada merge na `main` pelo pipeline de CD (GitHub Actions), com testes de fumaça. Última conferência em produção: 01/12/2026 (API com banco e Redis ok, painel negando acesso sem token, site respondendo) |
 | Vídeo ou screencast | Link do README (1ª entrega) | **Pendente:** é preciso gravar um novo, com o *Network* do navegador aberto |
-| Documentação da API | [Swagger](https://ponto-da-terra-api.vercel.app/api/docs) · [docs/md/README_BACKEND.md](README_BACKEND.md) | 69 operações em 60 caminhos, com teste de contrato que compara as respostas com a documentação |
+| Documentação da API | [Swagger](https://ponto-da-terra-api.vercel.app/api/docs) · [docs/md/README_BACKEND.md](README_BACKEND.md) | 71 operações em 62 caminhos, com teste de contrato que compara as respostas com a documentação. Convenções, exemplos reais e todas as rotas em [docs/api.md](../api.md) |
 | README atualizado | [README.md](../../README.md) | Arquitetura, execução, tecnologias e deploy |
 | `.env.example` | [.env.example](../../.env.example) e [backend/.env.example](../../backend/.env.example) | Só valores de exemplo; tokens e chaves ficam vazios |
 | Evidência de banco de dados | [Seção 1](#1-evidência-de-banco-de-dados) | Abaixo |
@@ -58,30 +58,30 @@ Os dados continuam depois do reinício, porque estão gravados no volume do Post
 
 ## 2. Evidência de recomendação
 
-**O que é.** A seção **"Feitas para você"** da página inicial sugere peças a partir do que o comprador **visualizou** e **favoritou**. Código: [`src/services/recomendacaoService.ts`](../../src/services/recomendacaoService.ts), usado em [`src/app/home/page.tsx`](../../src/app/home/page.tsx).
+**O que é.** A seção **"Feitas para você"** da página inicial sugere peças a partir do que o comprador **visualizou** e **favoritou**. Desde 02/12/2026 o cálculo é feito **pela API**: `GET /api/recomendacoes` (rota, service, repositório e regras em [`backend/src/modules/recomendacoes/`](../../backend/src/modules/recomendacoes)), consumida por [`src/services/recomendacaoService.ts`](../../src/services/recomendacaoService.ts) e usada em [`src/app/home/page.tsx`](../../src/app/home/page.tsx). Antes, o mesmo cálculo era feito no navegador.
 
-**Como funciona (conforme o código):**
-- Cada peça aberta no detalhe (modal) entra no histórico de visualização, guardado no `localStorage` do navegador (até 20 peças).
-- Cada peça candidata recebe uma pontuação em relação às peças já vistas e às favoritas: **categoria** vale 4, **técnica** 3, **polo de origem** 2 e **mesmo artesão** 1. As vistas mais recentes pesam mais que as antigas, e os favoritos pesam 1,5.
-- Peças já vistas, favoritas ou que já aparecem nos destaques não são sugeridas. As 4 de maior pontuação são exibidas.
-- Sem nenhuma afinidade, a seção mostra as peças restantes do catálogo, na ordem original.
+**Como funciona:**
+- Cada peça aberta no detalhe (modal) entra no histórico de visualização, guardado no `localStorage` do navegador (até 20 peças). É esse histórico, mais os favoritos e os destaques já exibidos, que a home envia à API.
+- A API pontua cada peça candidata do catálogo visível: **categoria** vale 4, **técnica** 3, **polo de origem** 2 e **mesmo artesão** 1. As vistas mais recentes pesam mais que as antigas, e os favoritos pesam 1,5.
+- Peças já vistas, favoritas, excluídas (os destaques) ou fora da vitrine não são sugeridas. As melhores (4 na home) são devolvidas, com o cabeçalho `X-Recomendacao-Criterio` (`afinidade` ou `padrao`).
+- Sem nenhuma afinidade, a resposta é o catálogo restante na ordem da vitrine.
+- **Cache:** a resposta usa o mesmo cache do catálogo (Redis, `X-Cache: HIT|MISS`), com a versão do catálogo na chave, então muda quando o catálogo muda.
+- **Reserva:** se a API de recomendações não responder, a home usa o mesmo cálculo no navegador, para a seção não sumir.
 
-**Limites, para falar com clareza:** o cálculo é feito **no navegador**, sobre as peças carregadas da API, e o histórico fica só naquele navegador. É uma recomendação por regras de similaridade, **não usa IA nem aprendizado de máquina**.
+**Limites, para falar com clareza:** é uma recomendação por regras de similaridade, **não usa IA nem aprendizado de máquina**, e não olha o histórico de compras. O mockup em Python/BentoML feito em outra disciplina (`modulo-recomendacao-pronto/`) **não é chamado pela aplicação**; a integração dele exigiria hospedá-lo como um serviço à parte.
 
-**Evidência (comprador de demonstração, navegador novo):**
-1. Antes de ver qualquer peça, a seção mostra a ordem padrão do catálogo.
-2. O comprador abre a peça **Vaso Bojudo Terracota Esculpido** (técnica: barro, polo: Tracunhaém):
+**Evidência de 02/12/2026 (ambiente local: API, Redis e site rodando, com os dados iniciais):**
+1. A home carregou e a seção "Feitas para você" apareceu, com a chamada `GET /api/recomendacoes` respondendo `200` (primeira resposta: `X-Cache: MISS`, `X-Recomendacao-Criterio: padrao`, porque ainda não havia histórico).
+2. O comprador abriu o detalhe de uma peça, e ao voltar à home o pedido à API passou a levar `vistas=<id da peça>`.
+3. Com a rota `/api/recomendacoes` bloqueada no navegador, a seção continuou na tela (reserva local).
+4. Exemplo de requisição e resposta real, com a peça *Caminho de Mesa Renda Renascença* como vista: `GET /api/recomendacoes?vistas=3838ed12-4cf8-47f5-a08b-29254aa583be&excluir=16915bc5-ec46-4f04-90e0-07ac1906df56&limite=2` devolveu `X-Recomendacao-Criterio: afinidade`, com a *Toalha de Mesa em Renda Renascença* (mesma técnica e mesmo polo) em primeiro lugar. O exemplo completo está em [docs/api.md](../api.md#3-recomendação-get-apirecomendacoes).
+5. **Testes automatizados** ([`backend/tests/recomendacoes.test.ts`](../../backend/tests/recomendacoes.test.ts), 11 testes): pesos da pontuação, peças vistas e favoritas nunca sugeridas, peso maior para a vista mais recente, ordem do catálogo sem afinidade, ids inválidos ignorados, limite de 1 a 12, `MISS` depois `HIT` e `MISS` de novo quando o catálogo muda, e formato de cada peça igual ao documentado no Swagger.
+
+**Como repetir:** `cd backend && npx jest tests/recomendacoes` (testes) e, para ver na tela, subir API e site (`npm run dev` em `backend/` e na raiz) e abrir a home com a aba *Network* aberta. As capturas de tela abaixo são de 22/11/2026, de quando o cálculo ainda era no navegador; o resultado visível é o mesmo:
 
    ![Peça aberta no detalhe](../evidencias/recomendacao-2-peca-visualizada.png)
 
-3. O histórico registrado no navegador passou a conter o identificador dessa peça (`ponto-da-terra:pecas-visualizadas`).
-4. De volta à página inicial, as quatro peças recomendadas são **todas da mesma técnica (barro)** que a peça vista:
-
    ![Seção Feitas para você](../evidencias/recomendacao-3-depois.png)
-
-   Recomendadas: *Painel Decorativo Floral em Terracota*, *Moringa de Barro Polida*, *Trio Nordestino em Barro Figurativo* e *Pote Tradicional de Barro com Tampa*.
-
-**Como repetir:** `cd e2e && FRONT_URL=http://localhost:3002 node evidencias-avaliacao-2.cjs` (com API, worker e site rodando). O roteiro também gera as capturas em `docs/evidencias/`.
 
 ---
 
@@ -121,7 +121,7 @@ A conta do artesão (Mestre Severino Ramos) passou de 19 para 20 notificações,
 
 ## 4. Evidência de cache
 
-**Onde foi aplicado.** No **catálogo da vitrine** (`GET /api/produtos`, em [`produtos.service.ts`](../../backend/src/modules/produtos/produtos.service.ts)), nas **categorias** e nas **páginas de artesãos** (lista e perfil público, em `artesaos.routes.ts`). Cache no **Redis** (Upstash em produção).
+**Onde foi aplicado.** No **catálogo da vitrine** (`GET /api/produtos`, em [`produtos.service.ts`](../../backend/src/modules/produtos/produtos.service.ts)), nas **categorias**, nas **páginas de artesãos** (lista e perfil público, em `artesaos.routes.ts`) e nas **recomendações** (`GET /api/recomendacoes`, em [`recomendacoes.service.ts`](../../backend/src/modules/recomendacoes/recomendacoes.service.ts), desde 02/12/2026). Cache no **Redis** (Upstash em produção).
 
 **Por que.** A vitrine é a página mais acessada e a consulta é cara: junta peças, artesões, categorias e estoque, com filtros e paginação. O catálogo muda pouco em relação à frequência de leitura, então vale guardar a resposta.
 
