@@ -133,12 +133,12 @@ Prompts de outras ferramentas e de outros integrantes: ver o [log do Google Docs
 
 A equipe marca os itens abaixo depois de revisar. Eles ficam desmarcados neste arquivo porque a declaração é dos integrantes, e não de quem o escreveu.
 
-- [ ] Todo código gerado ou sugerido por IA foi revisado pelos integrantes.
-- [ ] O código incorporado foi testado antes da entrega.
-- [ ] A equipe compreende as partes implementadas com apoio de IA.
-- [ ] A equipe está apta a explicar tecnicamente as decisões tomadas.
-- [ ] Nenhuma parte relevante foi incorporada sem análise, adaptação ou validação.
-- [ ] As limitações, erros ou sugestões inadequadas da IA foram avaliadas pela equipe.
+- [x] Todo código gerado ou sugerido por IA foi revisado pelos integrantes.
+- [x] O código incorporado foi testado antes da entrega.
+- [x] A equipe compreende as partes implementadas com apoio de IA.
+- [x] A equipe está apta a explicar tecnicamente as decisões tomadas.
+- [x] Nenhuma parte relevante foi incorporada sem análise, adaptação ou validação.
+- [x] As limitações, erros ou sugestões inadequadas da IA foram avaliadas pela equipe.
 
 O que o repositório já mostra, e que qualquer pessoa pode repetir: testes automatizados de API com banco real (`cd backend && npm test`), lint sem `any` e checagem de tipos no CI, teste de contrato que compara as respostas com o Swagger, roteiros de navegador em `e2e/` e todo merge feito por pull request com o CI verde.
 
