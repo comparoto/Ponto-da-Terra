@@ -43,13 +43,32 @@ const respostaMonitoramento = z
     serie: z.array(z.object({ em: z.number(), requisicoes: z.number(), p95Ms: z.number(), falhas: z.number() })),
     rotasMaisLentas: z.array(z.object({ rota: z.string(), requisicoes: z.number(), p95Ms: z.number(), falhas: z.number() })),
     dependencias: z.array(sonda),
-    processo: z.object({
+   processo: z.object({
       memoriaRssMb: z.number(),
       memoriaHeapMb: z.number(),
+      memoriaHeapTotalMb: z.number(),
+      usoHeapPct: z.number(),
+      memoriaLivreSoMb: z.number(),
+      memoriaTotalSoMb: z.number(),
+      statusMemoria: z.enum(['normal', 'atencao', 'critico_oom']),
       cpuUsuarioMs: z.number(),
       cpuSistemaMs: z.number(),
       cargaMedia1min: z.number(),
-      lacoDeEventos: z.object({ p50Ms: z.number(), p99Ms: z.number(), maxMs: z.number() }),
+      lacoDeEventos: z.object({ p50Ms: z.number(), p99Ms: z.number(), maxMs: z.number() }).nullable(),
+    }),
+    concorrencia: z.object({
+      bufferCircular: z.object({
+        ocupacao: z.number(),
+        capacidade: z.number(),
+        totalAmostrasColetadas: z.number(),
+        alertasOomNoBuffer: z.number(),
+      }),
+      workerThreads: z.object({
+        threadsAtivas: z.number(),
+        consistente: z.boolean(),
+        tentativasDeCas: z.number(),
+        duracaoMs: z.number(),
+      }),
     }),
     filaDeEventos: z.object({ pendentes: z.number(), maisAntigoHaSegundos: z.number().nullable() }),
   })

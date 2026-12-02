@@ -1,13 +1,5 @@
 import { ListaEncadeada, type Comparador } from './lista-encadeada';
 
-/**
- * Fila FIFO (primeiro a entrar, primeiro a sair) sobre um buffer circular.
- *
- * Papel no domínio: fila de PEDIDOS/REQUISIÇÕES de saída de estoque, atendidos na ordem de chegada.
- *
- * Complexidade: enfileirar, desenfileirar, espiar e tamanho são O(1) (amortizado no enfileirar, por causa do
- * crescimento do buffer). Um array comum com `shift()` custaria O(n) por remoção, porque desloca os elementos.
- */
 export class Fila<T> {
   private buffer: (T | undefined)[];
   private inicio = 0;
@@ -94,5 +86,70 @@ export class FilaDePrioridade<T> {
 
   paraArray(): T[] {
     return this.lista.paraArray();
+  }
+}
+/**
+ * Fila circular de capacidade fixa (Ring Buffer): ao atingir a capacidade máxima,
+ * sobrescreve o elemento mais antigo em O(1), garantindo uso constante de memória.
+ */
+export class FilaCircular<T> {
+  private readonly buffer: (T | undefined)[];
+  private inicio = 0;
+  private quantidade = 0;
+  private totalInseridos = 0;
+
+  constructor(private readonly capacidade: number) {
+    if (!Number.isInteger(capacidade) || capacidade < 1) {
+      throw new RangeError('A capacidade da fila circular deve ser um inteiro positivo');
+    }
+    this.buffer = new Array<T | undefined>(capacidade);
+  }
+
+  get tamanho(): number {
+    return this.quantidade;
+  }
+
+  get capacidadeMaxima(): number {
+    return this.capacidade;
+  }
+
+  get cheia(): boolean {
+    return this.quantidade === this.capacidade;
+  }
+
+  get totalHistorico(): number {
+    return this.totalInseridos;
+  }
+
+  /** O(1): insere no fim; se cheia, sobrescreve o mais antigo e avança o início. */
+  enfileirar(valor: T): void {
+    const pos = (this.inicio + this.quantidade) % this.capacidade;
+    this.buffer[pos] = valor;
+    if (this.quantidade === this.capacidade) {
+      this.inicio = (this.inicio + 1) % this.capacidade;
+    } else {
+      this.quantidade++;
+    }
+    this.totalInseridos++;
+  }
+
+  /** O(1): remove e devolve o elemento mais antigo. */
+  desenfileirar(): T | undefined {
+    if (this.quantidade === 0) return undefined;
+    const valor = this.buffer[this.inicio];
+    this.buffer[this.inicio] = undefined;
+    this.inicio = (this.inicio + 1) % this.capacidade;
+    this.quantidade--;
+    return valor;
+  }
+
+  /** O(n): retorna os elementos em ordem cronológica (do mais antigo ao mais recente). */
+  paraArray(): T[] {
+    const saida: T[] = [];
+    for (let i = 0; i < this.quantidade; i++) {
+      const item = this.buffer[(this.inicio + i) % this.capacidade];
+      if (item !== undefined) saida.push(item);
+    }
+    return saida;
   }
 }

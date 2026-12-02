@@ -7,7 +7,7 @@
  * Documentação, complexidade e benchmark: docs/md/RELATORIO_AED.md
  */
 export { ListaEncadeada, type Comparador } from './estruturas/lista-encadeada';
-export { Fila, FilaDePrioridade } from './estruturas/fila';
+export { Fila, FilaDePrioridade, FilaCircular } from './estruturas/fila';
 export { Pilha } from './estruturas/pilha';
 export { IndiceHash, hashFnv1a, type EstatisticasHash } from './estruturas/indice-hash';
 export { ArvoreBinariaBusca } from './estruturas/arvore-binaria-busca';
