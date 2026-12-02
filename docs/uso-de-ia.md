@@ -19,6 +19,8 @@ A IA foi usada como **ferramenta de desenvolvimento**: escrita e revisão de có
 
 O que foi publicado em produção, as credenciais e os segredos (Vercel, token do GitHub, banco) são operados pelos integrantes; a IA não recebeu acesso a eles.
 
+**Autoria do projeto.** O projeto é da equipe de 7 integrantes (Iza Malafaia, Juliana Comparoto, Joanna Farias, Lucas Vinícius, Maria Luiza, Paulo Marrocos e Pedro Marrocos; ver o README e o histórico de commits). Este arquivo registra o **uso de IA**, e não a autoria do trabalho: o que cada pessoa entregou está no histórico de commits e nos documentos individuais (ADRs, análises de code smell e demais atividades). Os registros abaixo só contêm o que o repositório consegue provar sobre quem usou a ferramenta; os demais integrantes completam os seus.
+
 ---
 
 ## 2. Ferramentas utilizadas
@@ -39,7 +41,7 @@ Datas e descrições vêm do histórico do repositório (`git log`). Para cada u
 
 | Data | Ferramenta | Uso realizado | Parte do projeto impactada | Resultado incorporado? | Revisão feita pela equipe |
 |---|---|---|---|---|---|
-| 22/11/2026 | Claude Code | Reorganização da documentação em `docs/`, índice e README no novo estilo, com os dados da integração | Documentação, README | Sim | Links conferidos e leitura do autor antes do commit |
+| 22/11/2026 | Claude Code | Reorganização da documentação em `docs/`, índice e README no novo estilo, com os dados da integração | Documentação, README | Sim | Links conferidos e leitura de quem fez o commit antes de enviá-lo |
 | 23/11/2026 | Claude Code | Correção da página inicial (histórico de visualização lido como store externo, sem erro de hidratação); diagramas de classes e de casos de uso gerados dos arquivos-fonte | Frontend (home), documentação | Sim | Navegador e testes de tela (Playwright); diagramas regerados do schema |
 | 24/11/2026 | Claude Code | Relatórios do admin com consultas em paralelo (modo sequencial ou concorrente) e benchmark de paralelismo | Backend (relatórios), FCCPD | Sim | Testes de equivalência entre os dois modos; medições repetidas |
 | 25/11/2026 | Claude Code | Módulos independentes de estruturas de dados (AED) e de threads com condição de corrida (SO); painel de monitoramento de rede (só admin); Dockerfile e compose; ADR e documentos de code smell | Backend, painel do admin, infraestrutura, documentação | Sim | Testes automatizados (32 de AED, 6 de threads, 15 do painel), build das imagens e subida da pilha em contêiner |
@@ -54,7 +56,7 @@ Datas e descrições vêm do histórico do repositório (`git log`). Para cada u
 
 ## 4. Prompts ou descrições relevantes
 
-Resumo do que foi pedido (são descrições, não transcrições) e de como a resposta foi usada.
+Resumo do que foi pedido (são descrições, não transcrições) e de como a resposta foi usada. **Os exemplos abaixo são de um integrante (Paulo Marrocos) e servem de amostra**: cada integrante que usou IA deve registrar os seus.
 
 ### Exemplo 1: o que entra no produto e o que fica como documentação
 
@@ -64,7 +66,7 @@ Descrição do pedido:
 
 Como a resposta foi usada:
 
-> A IA implementou os módulos independentes (AED e threads), o painel e os relatórios numa branch. O autor abriu o pull request e fez o merge. A IA não enviou nada direto para a `main`.
+> A IA implementou os módulos independentes (AED e threads), o painel e os relatórios numa branch. Quem fez o pedido abriu o pull request e fez o merge. A IA não enviou nada direto para a `main`.
 
 ### Exemplo 2: erro no login
 
@@ -74,7 +76,7 @@ Descrição do pedido:
 
 Como a resposta foi usada:
 
-> A IA achou a causa (a tela não enviava o perfil escolhido e a API só conferia e-mail e senha), propôs enviar o perfil e conferi-lo no servidor depois da senha, escreveu os testes e o texto da Issue. O autor revisou e fez o merge.
+> A IA achou a causa (a tela não enviava o perfil escolhido e a API só conferia e-mail e senha), propôs enviar o perfil e conferi-lo no servidor depois da senha, escreveu os testes e o texto da Issue. Quem fez o pedido revisou e fez o merge.
 
 ### Exemplo 3: pipeline de CD
 
@@ -84,7 +86,7 @@ Descrição do pedido:
 
 Como a resposta foi usada:
 
-> A IA reescreveu o workflow (imagens no GHCR, deploy na Vercel com testes de fumaça) e testou no GitHub Actions. A criação do token da Vercel e o cadastro do segredo foram feitos pelo autor; a IA conferiu a execução depois do merge.
+> A IA reescreveu o workflow (imagens no GHCR, deploy na Vercel com testes de fumaça) e testou no GitHub Actions. A criação do token da Vercel e o cadastro do segredo foram feitos por quem fez o pedido (dono da conta); a IA conferiu a execução depois do merge.
 
 ### Exemplo 4: recomendação integrada
 
