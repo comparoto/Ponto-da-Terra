@@ -41,3 +41,19 @@ export function limiteInferior<T>(itens: readonly T[], valor: T, comparar: Compa
   }
   return baixo;
 }
+
+/**
+ * Busca Sequencial
+ * Complexidade: Melhor caso O(1) | Médio e Pior caso O(n) | Espaço O(1)
+ */
+export function buscaSequencial<T>(
+  itens: readonly T[],
+  predicado: (item: T) => boolean,
+): number {
+  for (let i = 0; i < itens.length; i++) {
+    if (predicado(itens[i])) {
+      return i;
+    }
+  }
+  return -1;
+}

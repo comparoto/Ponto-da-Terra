@@ -23,3 +23,11 @@ export {
   type ResultadoSaida,
 } from './estoque';
 export { ProcessadorDePedidos, type Pedido, type ResultadoPedido } from './pedidos';
+
+export {
+  insertionSort,
+  selectionSort,
+  mergeSort,
+  quickSort,
+} from './estruturas/ordenacao';
+export { buscaSequencial } from './estruturas/busca';
