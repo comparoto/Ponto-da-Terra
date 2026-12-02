@@ -65,6 +65,8 @@ export const vitrineQuery = z.object({
   ordenacao: z.enum(ORDENACOES).default('recentes'),
 });
 
+export const imagemQuery = z.object({ substituir: z.enum(['true', 'false']).optional() });
+
 export const meusProdutosQuery = z.object({
   ...paginacaoQuery,
   status: z.enum(['PENDENTE', 'ATIVO', 'REJEITADO']).optional(),

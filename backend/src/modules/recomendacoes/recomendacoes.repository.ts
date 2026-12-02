@@ -1,6 +1,6 @@
 import { prisma } from '../../config/prisma';
 import { incluirProduto } from '../../shared/serializers';
-import { visivelNaVitrine } from '../produtos/produtos.service';
+import { visivelNaVitrine } from '../produtos/produtos.repository';
 
 /** Acesso ao banco da recomendação (as regras ficam em `recomendacoes.regras.ts`, o fluxo em `recomendacoes.service.ts`). */
 export const recomendacoesRepository = {

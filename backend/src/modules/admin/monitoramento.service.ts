@@ -1,9 +1,9 @@
 import { freemem, loadavg, totalmem } from 'node:os';
 import { FilaCircular } from '../../aed';
-import { prisma } from '../../config/prisma';
 import { getRedis, waitRedisReady } from '../../config/redis';
 import { coletor, emServerless, jitter, lagDoLacoDeEventos, percentil, resumir, serieTemporal, type PontoDaSerie, type ResumoDeLatencia, type RotaResumo } from '../../shared/metricas';
 import { reservarEmThreads } from '../../so/reserva-concorrente';
+import { monitoramentoRepository } from './monitoramento.repository';
 
 export interface ResultadoDeSonda {
   alvo: 'banco' | 'redis';
@@ -128,10 +128,10 @@ export const monitoramentoService = {
     const passoMs = Math.max(1000, Math.round(janelaMs / 30 / 1000) * 1000);
 
     const [banco, redis, pendentes, maisAntigo, sondaConcorrente] = await Promise.all([
-      sondar('banco', () => prisma.$queryRaw`SELECT 1`),
+      sondar('banco', () => monitoramentoRepository.pingBanco()),
       sondarRedis(),
-      prisma.eventoOutbox.count({ where: { publicadoEm: null } }),
-      prisma.eventoOutbox.findFirst({ where: { publicadoEm: null }, orderBy: { criadoEm: 'asc' }, select: { criadoEm: true } }),
+      monitoramentoRepository.contarEventosPendentes(),
+      monitoramentoRepository.eventoPendenteMaisAntigo(),
       verificarIntegridadeConcorrente(),
     ]);
 

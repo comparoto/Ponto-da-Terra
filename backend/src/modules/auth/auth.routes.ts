@@ -1,12 +1,11 @@
 import { Router } from 'express';
 import { documentar } from '../../docs/registry';
-import { ok } from '../../shared/api-result';
 import { autenticar } from '../../shared/auth';
 import { limitarPedidosDeSenha, limitarTentativasDeLogin } from '../../shared/rate-limit';
-import { entrada, validate } from '../../shared/validate';
+import { validate } from '../../shared/validate';
 import { z } from '../../shared/zod';
+import { authController } from './auth.controller';
 import { alterarSenhaBody, atualizarMeBody, cadastroBody, esqueciSenhaBody, loginBody, perfilUsuario, redefinirSenhaBody, sessao } from './auth.schemas';
-import { authService } from './auth.service';
 
 export const authRoutes = Router();
 
@@ -20,9 +19,7 @@ documentar({
   sucesso: { status: 201, descricao: 'Conta criada', data: sessao },
   falhas: [400, 409],
 });
-authRoutes.post('/auth/cadastro', validate({ body: cadastroBody }), async (req, res) => {
-  res.status(201).json(ok(await authService.cadastrar(entrada(req, 'body', cadastroBody))));
-});
+authRoutes.post('/auth/cadastro', validate({ body: cadastroBody }), authController.cadastrar);
 
 documentar({
   method: 'post',
@@ -34,9 +31,7 @@ documentar({
   sucesso: { status: 200, descricao: 'Autenticado', data: sessao },
   falhas: [400, 401, 403, 429],
 });
-authRoutes.post('/auth/login', limitarTentativasDeLogin, validate({ body: loginBody }), async (req, res) => {
-  res.json(ok(await authService.login(entrada(req, 'body', loginBody))));
-});
+authRoutes.post('/auth/login', limitarTentativasDeLogin, validate({ body: loginBody }), authController.login);
 
 documentar({
   method: 'post',
@@ -47,10 +42,7 @@ documentar({
   sucesso: { status: 200, descricao: 'Sessão encerrada', data: z.null() },
   falhas: [401],
 });
-authRoutes.post('/auth/logout', autenticar, async (req, res) => {
-  await authService.logout(req.user!.id);
-  res.json(ok(null));
-});
+authRoutes.post('/auth/logout', autenticar, authController.logout);
 
 documentar({
   method: 'get',
@@ -61,9 +53,7 @@ documentar({
   sucesso: { status: 200, descricao: 'Perfil', data: perfilUsuario },
   falhas: [401],
 });
-authRoutes.get('/me', autenticar, async (req, res) => {
-  res.json(ok(await authService.perfil(req.user!.id)));
-});
+authRoutes.get('/me', autenticar, authController.perfil);
 
 documentar({
   method: 'put',
@@ -75,9 +65,7 @@ documentar({
   sucesso: { status: 200, descricao: 'Perfil atualizado', data: perfilUsuario },
   falhas: [400, 401],
 });
-authRoutes.put('/me', autenticar, validate({ body: atualizarMeBody }), async (req, res) => {
-  res.json(ok(await authService.atualizar(req.user!.id, entrada(req, 'body', atualizarMeBody))));
-});
+authRoutes.put('/me', autenticar, validate({ body: atualizarMeBody }), authController.atualizar);
 
 documentar({
   method: 'put',
@@ -90,9 +78,7 @@ documentar({
   sucesso: { status: 200, descricao: 'Senha alterada', data: sessao },
   falhas: [400, 401],
 });
-authRoutes.put('/me/senha', autenticar, validate({ body: alterarSenhaBody }), async (req, res) => {
-  res.json(ok(await authService.alterarSenha(req.user!.id, entrada(req, 'body', alterarSenhaBody))));
-});
+authRoutes.put('/me/senha', autenticar, validate({ body: alterarSenhaBody }), authController.alterarSenha);
 
 documentar({
   method: 'post',
@@ -104,10 +90,7 @@ documentar({
   sucesso: { status: 200, descricao: 'Pedido registrado', data: z.object({ mensagem: z.string() }) },
   falhas: [400, 429],
 });
-authRoutes.post('/auth/esqueci-senha', limitarPedidosDeSenha, validate({ body: esqueciSenhaBody }), async (req, res) => {
-  await authService.esqueciSenha(entrada(req, 'body', esqueciSenhaBody));
-  res.json(ok({ mensagem: 'Se houver uma conta com esse e-mail, enviamos um link para criar uma nova senha.' }));
-});
+authRoutes.post('/auth/esqueci-senha', limitarPedidosDeSenha, validate({ body: esqueciSenhaBody }), authController.esqueciSenha);
 
 documentar({
   method: 'post',
@@ -119,10 +102,7 @@ documentar({
   sucesso: { status: 200, descricao: 'Senha redefinida', data: z.null() },
   falhas: [400, 429],
 });
-authRoutes.post('/auth/redefinir-senha', limitarPedidosDeSenha, validate({ body: redefinirSenhaBody }), async (req, res) => {
-  await authService.redefinirSenha(entrada(req, 'body', redefinirSenhaBody));
-  res.json(ok(null));
-});
+authRoutes.post('/auth/redefinir-senha', limitarPedidosDeSenha, validate({ body: redefinirSenhaBody }), authController.redefinirSenha);
 
 documentar({
   method: 'delete',
@@ -133,7 +113,4 @@ documentar({
   sucesso: { status: 200, descricao: 'Conta excluída', data: z.null() },
   falhas: [401, 403, 409],
 });
-authRoutes.delete('/me', autenticar, async (req, res) => {
-  await authService.excluir(req.user!.id);
-  res.json(ok(null));
-});
+authRoutes.delete('/me', autenticar, authController.excluir);

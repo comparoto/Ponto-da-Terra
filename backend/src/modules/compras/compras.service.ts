@@ -10,17 +10,18 @@ import {
 import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { invalidarCatalogo } from '../../shared/cache';
+import type { Db } from '../../shared/db';
 import { AppError, badRequest, conflict, notFound } from '../../shared/errors';
 import { notificar, registrarEvento } from '../../shared/eventos';
 import { dinheiro } from '../../shared/serializers';
 import type { ErroCampo } from '../../shared/api-result';
 import { cotarPorArtesao } from '../carrinho/frete';
-import { visivelNaVitrine } from '../produtos/produtos.service';
 import { BoletoSimulado, CartaoSimulado, type DadosCartao, type MeioDePagamento, PixSimulado, validarCartao } from './gateway-simulado';
 import { somarDiasUteis } from './gateway-simulado';
 import { agendarExpiracao } from '../../jobs/serverless';
+import { type CompraCompleta, comprasRepository } from './compras.repository';
 
-type Tx = Prisma.TransactionClient;
+type Tx = Db;
 
 export const MSG_ESGOTADO = 'Item esgotado durante a finalização';
 
@@ -32,20 +33,6 @@ const OPCOES_TX = { maxWait: 15_000, timeout: 20_000 } as const;
 const novoCodigoCompra = () => `PT-${Date.now().toString(36).toUpperCase()}-${randomBytes(2).toString('hex').toUpperCase()}`;
 
 // ───────────── Serialização ─────────────
-
-export const incluirCompra = {
-  pagamento: true,
-  endereco: true,
-  pedidos: {
-    include: {
-      artesao: { select: { id: true, usuario: { select: { nome: true } } } },
-      itens: true,
-    },
-    orderBy: { dataPedido: 'asc' },
-  },
-} satisfies Prisma.CompraInclude;
-
-type CompraCompleta = Prisma.CompraGetPayload<{ include: typeof incluirCompra }>;
 
 export const compraDto = (c: CompraCompleta) => ({
   codigo: c.codigo,
@@ -89,15 +76,12 @@ export const compraDto = (c: CompraCompleta) => ({
 
 /** Marca a compra e seus pedidos como pagos. Condicional: só age se ainda estiver aguardando pagamento. */
 async function confirmarCompra(tx: Tx, compraId: string) {
-  const { count } = await tx.compra.updateMany({ where: { id: compraId, status: StatusCompra.AGUARDANDO_PAGAMENTO }, data: { status: StatusCompra.PAGA } });
+  const { count } = await comprasRepository.marcarCompraPaga(tx, compraId);
   if (!count) return false;
 
-  const compra = await tx.compra.findUniqueOrThrow({
-    where: { id: compraId },
-    select: { codigo: true, consumidor: { select: { usuarioId: true } }, pedidos: { select: { id: true, artesaoId: true, valorTotal: true } } },
-  });
+  const compra = await comprasRepository.compraParaConfirmar(tx, compraId);
   for (const pedido of compra.pedidos) {
-    await tx.pedido.update({ where: { id: pedido.id }, data: { status: StatusPedido.PAGO, historico: { create: { status: StatusPedido.PAGO } } } });
+    await comprasRepository.marcarPedidoPago(tx, pedido.id);
     await notificar(tx, TipoEvento.PEDIDO_ATUALIZADO, { artesaoId: pedido.artesaoId, pedidoId: pedido.id }, {
       codigoCompra: compra.codigo,
       status: StatusPedido.PAGO,
@@ -117,26 +101,23 @@ async function confirmarCompra(tx: Tx, compraId: string) {
  * Condicional: se a compra já foi paga ou cancelada, não faz nada (protege contra corrida com o webhook).
  */
 async function cancelarCompra(tx: Tx, compraId: string, motivo: 'EXPIRADA' | 'PAGAMENTO_RECUSADO') {
-  const { count } = await tx.compra.updateMany({ where: { id: compraId, status: StatusCompra.AGUARDANDO_PAGAMENTO }, data: { status: StatusCompra.CANCELADA } });
+  const { count } = await comprasRepository.marcarCompraCancelada(tx, compraId);
   if (!count) return false;
 
-  const compra = await tx.compra.findUniqueOrThrow({
-    where: { id: compraId },
-    select: { codigo: true, consumidor: { select: { usuarioId: true } }, pedidos: { select: { id: true, itens: { select: { produtoId: true, quantidade: true } } } } },
-  });
+  const compra = await comprasRepository.compraParaCancelar(tx, compraId);
 
   // Devolução do estoque, em ordem de produto para evitar deadlock com checkouts concorrentes
   const devolver = new Map<string, number>();
   for (const p of compra.pedidos) for (const i of p.itens) devolver.set(i.produtoId, (devolver.get(i.produtoId) ?? 0) + i.quantidade);
   for (const [produtoId, quantidade] of [...devolver.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    await tx.$executeRaw`UPDATE "Estoque" SET "quantidadeDisponivel" = "quantidadeDisponivel" + ${quantidade}, "versao" = "versao" + 1 WHERE "produtoId" = ${produtoId}`;
+    await comprasRepository.devolverEstoque(tx, produtoId, quantidade);
   }
 
   for (const p of compra.pedidos) {
-    await tx.pedido.update({ where: { id: p.id }, data: { status: StatusPedido.CANCELADO, historico: { create: { status: StatusPedido.CANCELADO } } } });
+    await comprasRepository.marcarPedidoCancelado(tx, p.id);
   }
   if (motivo === 'EXPIRADA') {
-    await tx.pagamento.updateMany({ where: { compraId, status: StatusPagamento.PENDENTE }, data: { status: StatusPagamento.EXPIRADO, dataProcessamento: new Date() } });
+    await comprasRepository.expirarPagamentosPendentes(tx, compraId);
   }
   await notificar(tx, TipoEvento.PEDIDO_ATUALIZADO, { usuarioId: compra.consumidor.usuarioId }, {
     codigoCompra: compra.codigo,
@@ -169,10 +150,7 @@ function consolidarItens(itens: ItemCheckout[]): Carrinho {
 
 /** 2. Carrega as peças visíveis na vitrine. Qualquer id ausente → 400 com o campo de cada item inválido. */
 async function buscarProdutosVendaveis(tx: Tx, { ids, indiceOriginal }: Carrinho): Promise<Map<string, ProdutoVendavel>> {
-  const produtos = await tx.produto.findMany({
-    where: { id: { in: ids }, ...visivelNaVitrine },
-    select: { id: true, titulo: true, preco: true, artesaoId: true },
-  });
+  const produtos = await comprasRepository.buscarProdutosVendaveis(tx, ids);
   const porId = new Map(produtos.map(p => [p.id, p]));
   const invalidos: ErroCampo[] = ids
     .filter(id => !porId.has(id))
@@ -185,9 +163,7 @@ async function buscarProdutosVendaveis(tx: Tx, { ids, indiceOriginal }: Carrinho
 async function reservarEstoque(tx: Tx, { ids, quantidades, indiceOriginal }: Carrinho, produtos: Map<string, ProdutoVendavel>) {
   for (const id of ids) {
     const qtd = quantidades.get(id)!;
-    const afetadas = await tx.$executeRaw`
-      UPDATE "Estoque" SET "quantidadeDisponivel" = "quantidadeDisponivel" - ${qtd}, "versao" = "versao" + 1
-      WHERE "produtoId" = ${id} AND "quantidadeDisponivel" >= ${qtd}`;
+    const afetadas = await comprasRepository.reservarEstoque(tx, id, qtd);
     if (afetadas === 0) {
       throw badRequest(MSG_ESGOTADO, [{ campo: `itens.${indiceOriginal.get(id)}.quantidade`, mensagem: `${produtos.get(id)!.titulo}: ${MSG_ESGOTADO}` }]);
     }
@@ -222,38 +198,35 @@ function orcarPorArtesao(grupos: Map<string, LinhaPedido[]>, cep: string) {
 
 /** 6. Grava a compra com um pedido por artesão (itens, entrega prevista e primeiro registro do histórico). */
 function criarCompra(tx: Tx, consumidorId: string, enderecoId: string, { pedidos, valorProdutos, valorFrete }: Orcamento) {
-  return tx.compra.create({
-    data: {
-      codigo: novoCodigoCompra(),
-      consumidor: { connect: { id: consumidorId } },
-      endereco: { connect: { id: enderecoId } },
-      valorProdutos,
-      valorFrete,
-      valorTotal: valorProdutos.add(valorFrete),
-      reservaExpiraEm: new Date(Date.now() + env.RESERVA_MINUTOS * 60_000),
-      pedidos: {
-        create: pedidos.map(p => ({
-          consumidor: { connect: { id: consumidorId } },
-          artesao: { connect: { id: p.artesaoId } },
-          status: StatusPedido.AGUARDANDO_PAGAMENTO,
-          valorProdutos: p.valorProdutos,
-          valorFrete: p.valorFrete,
-          valorTotal: p.valorProdutos.add(p.valorFrete),
-          itens: {
-            create: p.itens.map(i => ({
-              produto: { connect: { id: i.produtoId } },
-              artesao: { connect: { id: p.artesaoId } },
-              tituloProduto: i.titulo,
-              quantidade: i.quantidade,
-              precoUnitario: i.preco,
-            })),
-          },
-          entrega: { create: { endereco: { connect: { id: enderecoId } }, dataPrevista: somarDiasUteis(new Date(), p.prazoDias) } },
-          historico: { create: { status: StatusPedido.AGUARDANDO_PAGAMENTO } },
-        })),
-      },
+  return comprasRepository.criarCompra(tx, {
+    codigo: novoCodigoCompra(),
+    consumidor: { connect: { id: consumidorId } },
+    endereco: { connect: { id: enderecoId } },
+    valorProdutos,
+    valorFrete,
+    valorTotal: valorProdutos.add(valorFrete),
+    reservaExpiraEm: new Date(Date.now() + env.RESERVA_MINUTOS * 60_000),
+    pedidos: {
+      create: pedidos.map(p => ({
+        consumidor: { connect: { id: consumidorId } },
+        artesao: { connect: { id: p.artesaoId } },
+        status: StatusPedido.AGUARDANDO_PAGAMENTO,
+        valorProdutos: p.valorProdutos,
+        valorFrete: p.valorFrete,
+        valorTotal: p.valorProdutos.add(p.valorFrete),
+        itens: {
+          create: p.itens.map(i => ({
+            produto: { connect: { id: i.produtoId } },
+            artesao: { connect: { id: p.artesaoId } },
+            tituloProduto: i.titulo,
+            quantidade: i.quantidade,
+            precoUnitario: i.preco,
+          })),
+        },
+        entrega: { create: { endereco: { connect: { id: enderecoId } }, dataPrevista: somarDiasUteis(new Date(), p.prazoDias) } },
+        historico: { create: { status: StatusPedido.AGUARDANDO_PAGAMENTO } },
+      })),
     },
-    include: incluirCompra,
   });
 }
 
@@ -289,7 +262,7 @@ export const comprasService = {
       const produtos = await buscarProdutosVendaveis(tx, carrinho);
       await reservarEstoque(tx, carrinho, produtos);
       const orcamento = orcarPorArtesao(agruparPorArtesao(carrinho, produtos), endereco.cep);
-      const enderecoCriado = await tx.endereco.create({ data: { consumidorId, ...endereco, cep: orcamento.cep } });
+      const enderecoCriado = await comprasRepository.criarEndereco(tx, { consumidorId, ...endereco, cep: orcamento.cep });
       const criada = await criarCompra(tx, consumidorId, enderecoCriado.id, orcamento);
       await registrarNovosPedidos(tx, criada);
       return criada;
@@ -301,14 +274,14 @@ export const comprasService = {
   },
 
   async detalhe(consumidorId: string, codigo: string) {
-    const compra = await prisma.compra.findUnique({ where: { codigo }, include: incluirCompra });
+    const compra = await comprasRepository.buscarPorCodigo(codigo);
     if (!compra || compra.consumidorId !== consumidorId) throw notFound('Compra não encontrada');
     return compraDto(compra);
   },
 
   /** Inicia o pagamento da compra pelo meio escolhido (HU5). */
   async pagar(consumidorId: string, codigo: string, metodo: MetodoPagamento, parcelas: number, cartao?: DadosCartao) {
-    const compra = await prisma.compra.findUnique({ where: { codigo }, include: { pagamento: true } });
+    const compra = await comprasRepository.buscarComPagamento(codigo);
     if (!compra || compra.consumidorId !== consumidorId) throw notFound('Compra não encontrada');
     if (compra.status !== StatusCompra.AGUARDANDO_PAGAMENTO) throw badRequest('Esta compra não está aguardando pagamento');
     if (compra.reservaExpiraEm < new Date()) throw badRequest('A reserva das peças expirou. Refaça a compra.');
@@ -329,23 +302,32 @@ export const comprasService = {
 
     await prisma.$transaction(async tx => {
       // Trava a compra primeiro (mesma ordem de lock do webhook e da expiração)
-      const [travada] = await tx.$queryRaw<{ status: StatusCompra }[]>`SELECT "status" FROM "Compra" WHERE "id" = ${compra.id} FOR UPDATE`;
+      const travada = await comprasRepository.travarCompra(tx, compra.id);
       // A reserva pode ter expirado entre a validação acima e este ponto
       if (travada.status !== StatusCompra.AGUARDANDO_PAGAMENTO) throw badRequest('Esta compra não está mais aguardando pagamento');
       const base = { compraId: compra.id, metodo, parcelas: metodo === MetodoPagamento.CARTAO ? parcelas : 1, codigoTransacao: resultado.codigoTransacao };
 
       if (resultado.tipo === 'PENDENTE') {
-        await tx.pagamento.create({
-          data: { ...base, status: StatusPagamento.PENDENTE, expiraEm: resultado.expiraEm, pixCopiaECola: resultado.pixCopiaECola, pixQrCode: resultado.pixQrCode, linhaDigitavel: resultado.linhaDigitavel },
+        await comprasRepository.criarPagamento(tx, {
+          ...base,
+          status: StatusPagamento.PENDENTE,
+          expiraEm: resultado.expiraEm,
+          pixCopiaECola: resultado.pixCopiaECola,
+          pixQrCode: resultado.pixQrCode,
+          linhaDigitavel: resultado.linhaDigitavel,
         });
         // A reserva do estoque passa a durar até o vencimento do PIX/boleto
-        await tx.compra.update({ where: { id: compra.id }, data: { reservaExpiraEm: resultado.expiraEm } });
+        await comprasRepository.atualizarReservaDaCompra(tx, compra.id, resultado.expiraEm);
       } else if (resultado.tipo === 'APROVADO') {
-        await tx.pagamento.create({ data: { ...base, status: StatusPagamento.APROVADO, cartaoFinal: resultado.cartaoFinal, dataProcessamento: new Date() } });
+        await comprasRepository.criarPagamento(tx, { ...base, status: StatusPagamento.APROVADO, cartaoFinal: resultado.cartaoFinal, dataProcessamento: new Date() });
         await confirmarCompra(tx, compra.id);
       } else {
-        await tx.pagamento.create({
-          data: { ...base, status: StatusPagamento.RECUSADO, cartaoFinal: resultado.cartaoFinal, motivoRecusa: resultado.motivo, dataProcessamento: new Date() },
+        await comprasRepository.criarPagamento(tx, {
+          ...base,
+          status: StatusPagamento.RECUSADO,
+          cartaoFinal: resultado.cartaoFinal,
+          motivoRecusa: resultado.motivo,
+          dataProcessamento: new Date(),
         });
         await cancelarCompra(tx, compra.id, 'PAGAMENTO_RECUSADO');
       }
@@ -370,17 +352,14 @@ export const comprasService = {
    * só um deles confirma; os demais recebem `jaProcessado: true`.
    */
   async confirmarPagamento(codigoTransacao: string) {
-    const pagamento = await prisma.pagamento.findUnique({ where: { codigoTransacao }, select: { compraId: true } });
+    const pagamento = await comprasRepository.buscarPagamentoPorCodigo(codigoTransacao);
     if (!pagamento) throw notFound('Transação não encontrada');
 
     const resultado = await prisma.$transaction(async tx => {
-      await tx.$queryRaw`SELECT "id" FROM "Compra" WHERE "id" = ${pagamento.compraId} FOR UPDATE`;
-      const { count } = await tx.pagamento.updateMany({
-        where: { codigoTransacao, status: StatusPagamento.PENDENTE, expiraEm: { gt: new Date() } },
-        data: { status: StatusPagamento.APROVADO, dataProcessamento: new Date() },
-      });
+      await comprasRepository.travarCompra(tx, pagamento.compraId);
+      const { count } = await comprasRepository.aprovarPagamentoPendente(tx, codigoTransacao);
       if (!count) {
-        const atual = await tx.pagamento.findUniqueOrThrow({ where: { codigoTransacao }, select: { status: true } });
+        const atual = await comprasRepository.statusDoPagamento(tx, codigoTransacao);
         if (atual.status === StatusPagamento.APROVADO) return { processado: false, jaProcessado: true };
         throw badRequest(atual.status === StatusPagamento.PENDENTE || atual.status === StatusPagamento.EXPIRADO ? 'Pagamento expirado' : 'Pagamento não pode ser confirmado');
       }
@@ -392,7 +371,7 @@ export const comprasService = {
 
   /** Usado pela tela de pagamento (ambiente de demonstração) para simular o pagamento do PIX/boleto. */
   async simularPagamento(consumidorId: string, codigo: string) {
-    const compra = await prisma.compra.findUnique({ where: { codigo }, include: { pagamento: true } });
+    const compra = await comprasRepository.buscarComPagamento(codigo);
     if (!compra || compra.consumidorId !== consumidorId) throw notFound('Compra não encontrada');
     if (!compra.pagamento) throw badRequest('Escolha a forma de pagamento antes');
     await this.confirmarPagamento(compra.pagamento.codigoTransacao);
@@ -405,13 +384,10 @@ export const comprasService = {
    */
   async expirarReservas(lote = 100): Promise<number> {
     let canceladas = 0;
-    const vencidas = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "Compra"
-      WHERE "status" = 'AGUARDANDO_PAGAMENTO' AND "reservaExpiraEm" < NOW()
-      ORDER BY "reservaExpiraEm" LIMIT ${lote}`;
+    const vencidas = await comprasRepository.compraIdsVencidas(lote);
     for (const { id } of vencidas) {
       const ok = await prisma.$transaction(async tx => {
-        const [livre] = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Compra" WHERE "id" = ${id} FOR UPDATE SKIP LOCKED`;
+        const livre = await comprasRepository.travarCompraSemEsperar(tx, id);
         return livre ? cancelarCompra(tx, id, 'EXPIRADA') : false;
       }, OPCOES_TX);
       if (ok) canceladas++;
@@ -421,10 +397,7 @@ export const comprasService = {
   },
 
   async boletoPdf(codigoTransacao: string) {
-    const pagamento = await prisma.pagamento.findUnique({
-      where: { codigoTransacao },
-      include: { compra: { select: { codigo: true, valorTotal: true, consumidor: { select: { usuario: { select: { nome: true } } } } } } },
-    });
+    const pagamento = await comprasRepository.buscarBoleto(codigoTransacao);
     if (!pagamento || pagamento.metodo !== MetodoPagamento.BOLETO) throw notFound('Boleto não encontrado');
     return { pagamento, valor: dinheiro(pagamento.compra.valorTotal) };
   },

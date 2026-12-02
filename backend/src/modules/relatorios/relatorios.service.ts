@@ -1,8 +1,7 @@
-import { Prisma, StatusPedido } from '@prisma/client';
-import { prisma } from '../../config/prisma';
-import { getRedis } from '../../config/redis';
+import { type Prisma, StatusPedido } from '@prisma/client';
 import { executarGrupo, type OpcoesExecucao } from '../../shared/execucao';
 import { z } from '../../shared/zod';
+import { BUSCAS_KEY, PAGOS, relatoriosRepository } from './relatorios.repository';
 
 /**
  * Relatórios do admin (HU9) e do artesão (HU18).
@@ -15,11 +14,9 @@ import { z } from '../../shared/zod';
  * exatamente as mesmas consultas, uma por vez. Veja `shared/execucao.ts` e `docs/md/RELATORIO_FCCPD_U2.md`.
  * As rotas da API usam sempre o padrão (concorrente), então o contrato HTTP não muda.
  */
-const PAGOS: StatusPedido[] = [StatusPedido.PAGO, StatusPedido.EM_PRODUCAO, StatusPedido.DESPACHADO, StatusPedido.ENTREGUE];
-const pagosSql = Prisma.join(PAGOS.map(s => Prisma.sql`${s}::"StatusPedido"`));
 const dinheiro = (v: Prisma.Decimal | number | null | undefined) => Math.round(Number(v ?? 0) * 100) / 100;
 
-export const BUSCAS_KEY = 'busca:termos';
+export { BUSCAS_KEY };
 
 const TERMO_DE_BUSCA = /^[\p{L}\p{N}][\p{L}\p{N}' -]*$/u;
 
@@ -36,9 +33,8 @@ export function termoDeBuscaValido(termo: string): boolean {
 
 /** Registra o termo buscado na vitrine (para "peças mais buscadas" — HU9), se for um termo válido. Falha silenciosa. */
 export function registrarBusca(termo: string) {
-  const redis = getRedis();
   const normalizado = termo.trim().toLowerCase().replace(/\s+/g, ' ');
-  if (redis && termoDeBuscaValido(normalizado)) void redis.zincrby(BUSCAS_KEY, 1, normalizado).catch(() => undefined);
+  if (termoDeBuscaValido(normalizado)) relatoriosRepository.registrarBusca(normalizado);
 }
 
 export type Periodo = { de: Date; ate: Date };
@@ -72,24 +68,19 @@ export const relatoriosService = {
     // artesãos DEPENDE do resultado de `porArtesao`, por isso vem depois, fora do grupo.
     const { receita, concluidos, novosArtesaos, porArtesao, maisVendidas, porStatus, serie, termos } = await executarGrupo(
       {
-        receita: () => prisma.pedido.aggregate({ where: pagosNoPeriodo, _sum: { valorTotal: true }, _count: true }),
-        concluidos: () => prisma.pedido.count({ where: { ...noPeriodo, status: StatusPedido.ENTREGUE } }),
-        novosArtesaos: () => prisma.artesao.count({ where: { dataCadastro: { gte: de, lte: ate } } }),
-        porArtesao: () =>
-          prisma.pedido.groupBy({ by: ['artesaoId'], where: pagosNoPeriodo, _sum: { valorTotal: true }, _count: { _all: true }, orderBy: [{ _sum: { valorTotal: 'desc' } }, { artesaoId: 'asc' }], take: 5 }),
-        maisVendidas: () =>
-          prisma.itemPedido.groupBy({ by: ['produtoId', 'tituloProduto'], where: { pedido: pagosNoPeriodo }, _sum: { quantidade: true }, orderBy: [{ _sum: { quantidade: 'desc' } }, { produtoId: 'asc' }], take: 5 }),
-        porStatus: () => prisma.pedido.groupBy({ by: ['status'], where: noPeriodo, _count: { _all: true }, orderBy: { status: 'asc' } }),
-        serie: () => prisma.$queryRaw<{ dia: Date; receita: number; pedidos: number }[]>`
-          SELECT date_trunc('day', "dataPedido") AS dia, SUM("valorTotal")::float AS receita, COUNT(*)::int AS pedidos
-          FROM "Pedido" WHERE "status" IN (${pagosSql}) AND "dataPedido" BETWEEN ${de} AND ${ate}
-          GROUP BY 1 ORDER BY 1`,
-        termos: () => getRedis()?.zrevrange(BUSCAS_KEY, 0, 39, 'WITHSCORES').catch(() => [] as string[]) ?? Promise.resolve([] as string[]),
+        receita: () => relatoriosRepository.receita(pagosNoPeriodo),
+        concluidos: () => relatoriosRepository.contarPedidos({ ...noPeriodo, status: StatusPedido.ENTREGUE }),
+        novosArtesaos: () => relatoriosRepository.contarNovosArtesaos(de, ate),
+        porArtesao: () => relatoriosRepository.artesaosMaisAtivos(pagosNoPeriodo),
+        maisVendidas: () => relatoriosRepository.pecasMaisVendidas(pagosNoPeriodo),
+        porStatus: () => relatoriosRepository.pedidosPorStatus(noPeriodo),
+        serie: () => relatoriosRepository.receitaPorDia(de, ate),
+        termos: () => relatoriosRepository.termosMaisBuscados(40),
       },
       opcoes,
     );
 
-    const nomes = await prisma.artesao.findMany({ where: { id: { in: porArtesao.map(a => a.artesaoId) } }, select: { id: true, usuario: { select: { nome: true } } } });
+    const nomes = await relatoriosRepository.nomesDosArtesaos(porArtesao.map(a => a.artesaoId));
     const nomePorId = new Map(nomes.map(n => [n.id, n.usuario.nome]));
     const termosLista: { termo: string; buscas: number }[] = [];
     // Lê mais candidatos do que mostra (40) e descarta os inválidos: assim o que já estava gravado antes do filtro
@@ -122,19 +113,11 @@ export const relatoriosService = {
     // Cinco consultas independentes entre si
     const { faturamento, maisVendidas, porStatus, porPolo, porMes } = await executarGrupo(
       {
-        faturamento: () => prisma.pedido.aggregate({ where: pagos, _sum: { valorTotal: true }, _count: true }),
-        maisVendidas: () =>
-          prisma.itemPedido.groupBy({ by: ['produtoId', 'tituloProduto'], where: { pedido: pagos }, _sum: { quantidade: true }, orderBy: [{ _sum: { quantidade: 'desc' } }, { produtoId: 'asc' }], take: 5 }),
-        porStatus: () => prisma.pedido.groupBy({ by: ['status'], where: noPeriodo, _count: { _all: true }, orderBy: { status: 'asc' } }),
-        porPolo: () => prisma.$queryRaw<{ polo: string; pedidos: number; receita: number }[]>`
-          SELECT pr."poloOrigem" AS polo, COUNT(DISTINCT p."id")::int AS pedidos, SUM(i."precoUnitario" * i."quantidade")::float AS receita
-          FROM "ItemPedido" i JOIN "Pedido" p ON p."id" = i."pedidoId" JOIN "Produto" pr ON pr."id" = i."produtoId"
-          WHERE p."artesaoId" = ${artesaoId} AND p."status" IN (${pagosSql}) AND p."dataPedido" BETWEEN ${de} AND ${ate}
-          GROUP BY pr."poloOrigem" ORDER BY pedidos DESC, polo ASC`,
-        porMes: () => prisma.$queryRaw<{ mes: Date; receita: number; pedidos: number }[]>`
-          SELECT date_trunc('month', "dataPedido") AS mes, SUM("valorTotal")::float AS receita, COUNT(*)::int AS pedidos
-          FROM "Pedido" WHERE "artesaoId" = ${artesaoId} AND "status" IN (${pagosSql}) AND "dataPedido" BETWEEN ${de} AND ${ate}
-          GROUP BY 1 ORDER BY 1`,
+        faturamento: () => relatoriosRepository.receita(pagos),
+        maisVendidas: () => relatoriosRepository.pecasMaisVendidas(pagos),
+        porStatus: () => relatoriosRepository.pedidosPorStatus(noPeriodo),
+        porPolo: () => relatoriosRepository.pedidosPorPolo(artesaoId, de, ate),
+        porMes: () => relatoriosRepository.faturamentoPorMes(artesaoId, de, ate),
       },
       opcoes,
     );

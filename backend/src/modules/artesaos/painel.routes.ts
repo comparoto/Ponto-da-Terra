@@ -1,30 +1,15 @@
 import { Router } from 'express';
 import { TipoUsuario } from '@prisma/client';
-import { prisma } from '../../config/prisma';
 import { documentar } from '../../docs/registry';
 import { checklistResposta, indicadoresArtesaoResposta } from '../../docs/respostas';
-import { ok } from '../../shared/api-result';
-import { artesaoIdDe, somente } from '../../shared/auth';
-import { entrada, validate } from '../../shared/validate';
-import { z } from '../../shared/zod';
-import { periodoPadrao, periodoQuery, relatoriosService } from '../relatorios/relatorios.service';
+import { somente } from '../../shared/auth';
+import { validate } from '../../shared/validate';
+import { periodoQuery } from '../relatorios/relatorios.service';
+import { painelController } from './painel.controller';
+import { checklistBody } from './painel.schemas';
 
 /** Painel do artesão: indicadores (HU18) e checklist de formalização (HU15). */
 export const painelArtesaoRoutes = Router();
-
-/** Documentos/etapas da Carteira Nacional do Artesão e do MEI (HU15 cenário 3). */
-export const ITENS_CHECKLIST = ['rg', 'cpf', 'comprovante-residencia', 'fotos-processo', 'pecas-amostra', 'conta-gov-br'] as const;
-
-const checklistBody = z
-  .object({ itensConcluidos: z.array(z.enum(ITENS_CHECKLIST)).max(ITENS_CHECKLIST.length) })
-  .openapi('ChecklistFormalizacao');
-
-const checklistDto = (itens: string[], atualizadoEm: Date | null) => ({
-  itensDisponiveis: ITENS_CHECKLIST,
-  itensConcluidos: itens,
-  percentualConclusao: Math.round((itens.length / ITENS_CHECKLIST.length) * 100),
-  atualizadoEm,
-});
 
 documentar({
   method: 'get',
@@ -36,10 +21,7 @@ documentar({
   sucesso: { status: 200, descricao: 'Indicadores (com zeros e mensagem quando não há vendas)', data: indicadoresArtesaoResposta },
   falhas: [400, 401, 403],
 });
-painelArtesaoRoutes.get('/artesao/indicadores', ...somente(TipoUsuario.ARTESAO), validate({ query: periodoQuery }), async (req, res) => {
-  const { de, ate } = entrada(req, 'query', periodoQuery);
-  res.json(ok(await relatoriosService.indicadoresArtesao(artesaoIdDe(req), periodoPadrao(de, ate, 6))));
-});
+painelArtesaoRoutes.get('/artesao/indicadores', ...somente(TipoUsuario.ARTESAO), validate({ query: periodoQuery }), painelController.indicadores);
 
 documentar({
   method: 'get',
@@ -50,10 +32,7 @@ documentar({
   sucesso: { status: 200, descricao: 'Checklist', data: checklistResposta },
   falhas: [401, 403],
 });
-painelArtesaoRoutes.get('/artesao/checklist', ...somente(TipoUsuario.ARTESAO), async (req, res) => {
-  const checklist = await prisma.checklistFormalizacao.findUnique({ where: { artesaoId: artesaoIdDe(req) } });
-  res.json(ok(checklistDto((checklist?.itensConcluidos as string[]) ?? [], checklist?.atualizadoEm ?? null)));
-});
+painelArtesaoRoutes.get('/artesao/checklist', ...somente(TipoUsuario.ARTESAO), painelController.checklist);
 
 documentar({
   method: 'put',
@@ -65,14 +44,4 @@ documentar({
   sucesso: { status: 200, descricao: 'Checklist salvo', data: checklistResposta },
   falhas: [400, 401, 403],
 });
-painelArtesaoRoutes.put('/artesao/checklist', ...somente(TipoUsuario.ARTESAO), validate({ body: checklistBody }), async (req, res) => {
-  const artesaoId = artesaoIdDe(req);
-  const itens = [...new Set(entrada(req, 'body', checklistBody).itensConcluidos as string[])];
-  const percentualConclusao = Math.round((itens.length / ITENS_CHECKLIST.length) * 100);
-  const salvo = await prisma.checklistFormalizacao.upsert({
-    where: { artesaoId },
-    create: { artesaoId, itensConcluidos: itens, percentualConclusao },
-    update: { itensConcluidos: itens, percentualConclusao },
-  });
-  res.json(ok(checklistDto(itens, salvo.atualizadoEm)));
-});
+painelArtesaoRoutes.put('/artesao/checklist', ...somente(TipoUsuario.ARTESAO), validate({ body: checklistBody }), painelController.salvarChecklist);
