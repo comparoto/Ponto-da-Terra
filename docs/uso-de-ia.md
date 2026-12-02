@@ -2,9 +2,9 @@
 
 Projeto Integrador **Origem: Ponto da Terra** · Desenvolvimento Web · Avaliações 1 e 2
 
-Este arquivo segue o modelo da disciplina e é atualizado a cada etapa. Ele reúne o que o repositório consegue provar (principalmente o histórico de commits, em que o apoio da IA é marcado na mensagem) e remete, para o que não passou pelo Claude Code, ao log de uso de IA. Complementa o [log de uso de IA](log-uso-de-ia.md) e a [declaração detalhada da 2ª unidade](md/USO_DE_IA_2A_UNIDADE.md).
+Este arquivo segue o modelo da disciplina e é atualizado a cada etapa. Ele reúne o que o repositório consegue provar (principalmente o histórico de commits, em que o apoio da IA é marcado na mensagem) e remete, para o que não passou pelo Claude Code, ao log de uso de IA. Complementa o [log de uso de IA](Log-de-Uso-de-IA.pdf) e a [declaração detalhada da 2ª unidade](md/USO_DE_IA_2A_UNIDADE.md).
 
-> **Onde está cada registro:** o [log de uso de IA](log-uso-de-ia.md) traz um exemplo de cada ferramenta (Google Gemini, Claude e ChatGPT), no padrão da disciplina; o Gemini foi usado na 1ª unidade em código Java da atividade de concorrência (ID aleatório de pedido, expressões lambda, `CountDownLatch`), com validação por `javac` e `java` no terminal. O da 2ª unidade está em [USO_DE_IA_2A_UNIDADE.md](md/USO_DE_IA_2A_UNIDADE.md), atualizado até 02/12/2026. Este arquivo organiza no formato da disciplina o que o histórico de commits consegue provar.
+> **Onde está cada registro:** o [log de uso de IA](Log-de-Uso-de-IA.pdf) traz um exemplo de cada ferramenta (Google Gemini, Claude e ChatGPT), no padrão da disciplina; o Gemini foi usado na 1ª unidade em código Java da atividade de concorrência (ID aleatório de pedido, expressões lambda, `CountDownLatch`), com validação por `javac` e `java` no terminal. O da 2ª unidade está em [USO_DE_IA_2A_UNIDADE.md](md/USO_DE_IA_2A_UNIDADE.md), atualizado até 02/12/2026. Este arquivo organiza no formato da disciplina o que o histórico de commits consegue provar.
 
 ---
 
@@ -31,7 +31,7 @@ O que foi publicado em produção, as credenciais e os segredos (Vercel, token d
 | **Claude Code** (Anthropic) | Documentos de ADR e de refatoração de code smell (conforme as mensagens dos commits) | Pedro Marrocos (4 commits com o trailer: 3 na conta Pedro Marrocos e 1 na conta `Pedrinhosds16`, de 16/11 e 26/11/2026) |
 | **GitHub Copilot** | Refatoração da série mensal de indicadores do artesão (commit `45fe6d1`, 16/11/2026, com o trailer `Co-authored-by: Copilot`) | Juliana Comparoto (autora do commit) |
 | **ChatGPT** (OpenAI) | Guia de apresentação de FCCPD (`docs/fccpd/FCCPD_Guia_Completo_Linguagens_e_Logs.pdf`: arquitetura distribuída e paralelismo dos relatórios; o arquivo traz metadados de geração por IA da OpenAI) e apoio geral a dúvidas e organização de ideias, conforme informado pela equipe | Equipe, em conjunto (Iza Malafaia, Juliana Comparoto, Joanna Farias, Lucas Vinícius, Maria Luiza, Paulo Marrocos e Pedro Marrocos) |
-| **Google Gemini** | Trechos de código Java, revisão de código e verificação de requisitos (1ª unidade, atividade de concorrência), conforme o [log de uso de IA](log-uso-de-ia.md) | Equipe, em conjunto (Iza Malafaia, Juliana Comparoto, Joanna Farias, Lucas Vinícius, Maria Luiza, Paulo Marrocos e Pedro Marrocos) |
+| **Google Gemini** | Trechos de código Java, revisão de código e verificação de requisitos (1ª unidade, atividade de concorrência), conforme o [log de uso de IA](Log-de-Uso-de-IA.pdf) | Equipe, em conjunto (Iza Malafaia, Juliana Comparoto, Joanna Farias, Lucas Vinícius, Maria Luiza, Paulo Marrocos e Pedro Marrocos) |
 
 Como conferir os commits com apoio da IA: `git log --grep="Co-Authored-By: Claude"` (80 commits de Claude Code entre 174 na `main`, até 02/12/2026; os trailers citam os modelos Claude Sonnet 5.5 e Claude Opus 5.5) e `git log --grep="Co-authored-by: Copilot" -i` (1 commit). Commits antigos, e os de quem usa IA sem deixar a marca, não aparecem; por isso a tabela acima pode ser menor que o uso real.
 
@@ -58,7 +58,7 @@ Datas e descrições vêm do histórico do repositório (`git log`). Para cada u
 | 01/12/2026 | Claude Code | Pipeline de CD (imagens no GHCR e deploy na Vercel); filtro dos termos do ranking "mais buscados" do painel | CI/CD, backend (relatórios) | Sim | Execução real do pipeline no GitHub (5 de 5 jobs), testes automatizados (233 passando) |
 | 02/12/2026 | Claude Code | Recomendação como API real (`GET /api/recomendacoes`, com cache) consumida pela home, com reserva local; `docs/api.md`, `docs/arquitetura.md` e este arquivo | Backend, frontend, documentação | Sim | Testes automatizados (11 novos), roteiro de navegador (a home chama a API e usa a reserva se ela falhar) |
 | 02/12/2026 | Claude Code | Separação de todos os módulos do backend em rota, controlador, service e repositório (nenhuma rota, controlador ou service fala com o banco, a não ser para abrir uma transação) | Backend (11 módulos), documentação | Sim | 250 testes passando, inclusive os do checkout e o de 50 compradores simultâneos; lint, tipos e build; um commit por módulo para poder desfazer |
-| 1ª unidade | Google Gemini | ID aleatório de pedido, lambda e classes nativas do Java (`CountDownLatch`); revisão do código e dos requisitos | Atividade de concorrência (Java) | Conforme o log | Compilação e execução no terminal (`javac`, `java`), conferindo nos logs o bloqueio das compras acima do estoque e o estoque zerado sem falhas; explicações comparadas com o material da aula (conforme o [log](log-uso-de-ia.md)) |
+| 1ª unidade | Google Gemini | ID aleatório de pedido, lambda e classes nativas do Java (`CountDownLatch`); revisão do código e dos requisitos | Atividade de concorrência (Java) | Conforme o log | Compilação e execução no terminal (`javac`, `java`), conferindo nos logs o bloqueio das compras acima do estoque e o estoque zerado sem falhas; explicações comparadas com o material da aula (conforme o [log](Log-de-Uso-de-IA.pdf)) |
 
 ---
 
@@ -106,7 +106,7 @@ Como a resposta foi usada:
 
 > A IA apontou que a recomendação rodava só no navegador e que o módulo em Python não era chamado pela aplicação; implementou a rota `/api/recomendacoes` com cache, passou a home a consumi-la (com o cálculo local como reserva) e atualizou a documentação. O resultado foi testado automaticamente e no navegador.
 
-Os pedidos ao Gemini na 1ª unidade estão descritos no [log de uso de IA](log-uso-de-ia.md).
+Os pedidos ao Gemini na 1ª unidade estão descritos no [log de uso de IA](Log-de-Uso-de-IA.pdf).
 
 ---
 

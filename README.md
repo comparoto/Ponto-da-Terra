@@ -725,7 +725,7 @@ type ApiResult<T> = {
   - [Script de simulação de carga (ZIP)](https://drive.google.com/file/d/1ITK4Tarze59MlXn2-qVx2QE2MADOqIVR/view?usp=sharing)
   - [Slides do teste de concorrência](https://canva.link/yesnpw11bo8hgas)
 - **Uso de IA:**
-  - [Log de uso de IA](docs/log-uso-de-ia.md) · [Documentação de uso de IA (PDF)](https://github.com/user-attachments/files/32670671/Uso_de_IA_documentacao.pdf)
+  - [Log de uso de IA](docs/Log-de-Uso-de-IA.pdf) · [Documentação de uso de IA (PDF)](https://github.com/user-attachments/files/32670671/Uso_de_IA_documentacao.pdf)
 
 </details>
 
