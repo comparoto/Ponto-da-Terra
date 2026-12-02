@@ -8,7 +8,8 @@ import { ProductModal } from '@/components/ProductModal';
 import { produtoService } from '@/services/produtoService';
 import type { Peca } from '@/types';
 import { DESTAQUES } from '@/data';
-import { historicoVazioNoServidor, interpretarHistorico, lerHistoricoBruto, observarHistorico, recomendarPecas } from '@/services/recomendacaoService';
+import { historicoVazioNoServidor, interpretarHistorico, lerHistoricoBruto, observarHistorico, recomendacaoService, recomendarPecas } from '@/services/recomendacaoService';
+import { useCarregar } from '@/hooks/useCarregar';
 import { useFavoritos } from '@/store/favoritosStore';
 
 export default function HomePage() {
@@ -26,11 +27,17 @@ export default function HomePage() {
     void produtoService.getProdutos().then(res => setCatalogo(res.success ? (res.data ?? []) : []));
   }, []);
 
-  const recomendadas = useMemo(() => {
-    if (!catalogo) return [];
-    const favoritosIds = catalogo.filter(peca => favoritos.ehFavorito(peca.id)).map(peca => peca.id);
-    return recomendarPecas(catalogo, historicoIds, favoritosIds, destaques?.map(peca => peca.id) ?? []);
-  }, [catalogo, destaques, favoritos, historicoIds]);
+  // "Feitas para você": vem da API (GET /api/recomendacoes). Só se a API falhar, usa o cálculo local como reserva.
+  const favoritosIds = useMemo(() => (catalogo ?? []).filter(peca => favoritos.ehFavorito(peca.id)).map(peca => peca.id), [catalogo, favoritos]);
+  const destaquesIds = useMemo(() => (destaques ?? []).map(peca => peca.id), [destaques]);
+  const { dados: daApi, erro: erroApi } = useCarregar<Peca[]>(
+    () =>
+      catalogo
+        ? recomendacaoService.buscar({ vistas: historicoIds, favoritas: favoritosIds, excluir: destaquesIds })
+        : Promise.resolve({ success: true, data: null, error: null }),
+    [catalogo !== null, historicoIds.join(','), favoritosIds.join(','), destaquesIds.join(',')],
+  );
+  const recomendadas = daApi ?? (erroApi && catalogo ? recomendarPecas(catalogo, historicoIds, favoritosIds, destaquesIds) : []);
 
   const abrirDetalhe = (peca: Peca) => {
     setPecaSelecionada(peca);
