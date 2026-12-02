@@ -1,12 +1,10 @@
 import { Router } from 'express';
 import { documentar } from '../../docs/registry';
-import { ok } from '../../shared/api-result';
-import { entrada, validate } from '../../shared/validate';
+import { validate } from '../../shared/validate';
 import { z } from '../../shared/zod';
 import { produtoResposta } from '../produtos/produtos.schemas';
-import { idsDoTexto, MAX_EXCLUIR, MAX_FAVORITAS, MAX_VISTAS } from './recomendacoes.regras';
+import { recomendacoesController } from './recomendacoes.controller';
 import { recomendacoesQuery } from './recomendacoes.schemas';
-import { recomendacoesService } from './recomendacoes.service';
 
 export const recomendacoesRoutes = Router();
 
@@ -24,15 +22,4 @@ documentar({
   sucesso: { status: 200, descricao: 'Até `limite` peças recomendadas', data: z.array(produtoResposta) },
   falhas: [400],
 });
-recomendacoesRoutes.get('/recomendacoes', validate({ query: recomendacoesQuery }), async (req, res) => {
-  const q = entrada(req, 'query', recomendacoesQuery);
-  const { itens, criterio, cacheHit } = await recomendacoesService.recomendar({
-    vistas: idsDoTexto(q.vistas, MAX_VISTAS),
-    favoritas: idsDoTexto(q.favoritas, MAX_FAVORITAS),
-    excluir: idsDoTexto(q.excluir, MAX_EXCLUIR),
-    limite: q.limite,
-  });
-  res.setHeader('X-Cache', cacheHit ? 'HIT' : 'MISS');
-  res.setHeader('X-Recomendacao-Criterio', criterio);
-  res.json(ok(itens));
-});
+recomendacoesRoutes.get('/recomendacoes', validate({ query: recomendacoesQuery }), recomendacoesController.recomendar);
