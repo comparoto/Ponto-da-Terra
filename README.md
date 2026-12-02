@@ -52,7 +52,7 @@ O projeto integra três frentes acadêmicas:
 |---|---|---|
 | **Deploy final (full stack)** | [ponto-da-terra-eight.vercel.app](https://ponto-da-terra-eight.vercel.app) | Aplicação integrada à API real |
 | **API em produção (health)** | [ponto-da-terra-api.vercel.app/api/health](https://ponto-da-terra-api.vercel.app/api/health) | Backend Node.js/Express com PostgreSQL (Neon) |
-| **Documentação da API (Swagger)** | [ponto-da-terra-api.vercel.app/api/docs](https://ponto-da-terra-api.vercel.app/api/docs) | 69 operações em 60 caminhos, geradas dos esquemas Zod (OpenAPI). Dá para testar ali mesmo, ver o passo a passo abaixo |
+| **Documentação da API (Swagger)** | [ponto-da-terra-api.vercel.app/api/docs](https://ponto-da-terra-api.vercel.app/api/docs) | 71 operações em 62 caminhos, geradas dos esquemas Zod (OpenAPI). Dá para testar ali mesmo, ver o passo a passo abaixo |
 | **Screencast final (com Network)** | `[INSERIR LINK DO SCREENCAST FINAL]` | Fluxo completo com a aba Network aberta, mostrando as chamadas ao backend. **Ainda a gravar** |
 | **Deploy da 1ª entrega** | [ponto-da-terra.vercel.app](https://ponto-da-terra.vercel.app/) | Versão inicial (frontend com Fake API) |
 | **Screencast da 1ª entrega** | [Assistir no YouTube](https://youtu.be/G3cyHzcV1Eo?si=K9olgvrcalE2YpW2) | Demonstração dos fluxos da 1ª unidade |
@@ -104,7 +104,7 @@ backend/src/
 ├── app.ts, server.ts, worker.ts    # API, servidor local e worker de filas
 ├── config/                         # Variáveis de ambiente validadas
 ├── modules/                        # auth, artesaos, produtos, carrinho, compras, pedidos, comprador,
-│                                   # interacao, notificacoes, relatorios, admin, jobs
+│                                   # interacao, notificacoes, relatorios, recomendacoes, admin, jobs
 ├── jobs/                           # Fila, outbox, consumidores idempotentes e processamento de imagem
 ├── shared/                         # Middlewares e utilidades (auth, validação, erros, cache, rate limit, e-mail)
 ├── types/                          # Extensões de tipos do Express (dados validados na requisição)
@@ -113,7 +113,7 @@ backend/src/
 
 ### Padrões e princípios aplicados
 - **Camadas desacopladas (SOLID/GRASP):** as telas não conhecem as URLs da API; toda a comunicação passa por `src/services/`, com o contrato `ApiResult<T>`.
-- **Cadeia de middlewares no backend:** `autenticar` → `autorizar` → `validate` (Zod) → controlador → serviço.
+- **Cadeia de middlewares no backend:** `autenticar` → `autorizar` → `validate` (Zod) → rota (handler fino) → serviço (→ repositório, nos módulos que o têm). A estrutura de camadas, a comparação com a sugerida pela disciplina e as decisões estão em [`docs/arquitetura.md`](docs/arquitetura.md).
 - **Padrões de projeto:** *Strategy* nos meios de pagamento (PIX, cartão e boleto simulados), *Transactional Outbox* para publicar eventos com segurança e consumidores idempotentes.
 - **Modelo de dados:** 24 modelos e 9 enumerações no Prisma. O [diagrama de classes](docs/md/DIAGRAMA_DE_CLASSES.md) é gerado do próprio schema (`cd backend && npm run docs:diagrama`).
 - **Sem `any`:** o lint (regras `no-explicit-any` e `no-unsafe-*`) e um teste automatizado verificam que o código não usa o tipo `any`.
@@ -144,9 +144,36 @@ As 18 histórias de usuário do backlog (10 *must*, 6 *should* e 2 *could*) est�
 
 ---
 
+## Rotas da API (exemplos)
+
+A API tem **71 operações em 62 caminhos**, todas no [Swagger](https://ponto-da-terra-api.vercel.app/api/docs). O arquivo [`docs/api.md`](docs/api.md) traz as convenções (envelope de resposta, autenticação, erros, cache), **exemplos reais de requisição e resposta** (login, vitrine, recomendação, carrinho e checkout) e a tabela com todas as rotas. Resumo:
+
+| Área | Rotas principais | Login |
+|---|---|---|
+| Autenticação | `POST /api/auth/cadastro`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/PUT/DELETE /api/me` | login: não |
+| Vitrine | `GET /api/produtos` (filtros, paginação, cache), `GET /api/produtos/{id}`, `GET /api/categorias`, `GET /api/artesaos/{id}` | não |
+| Recomendação | `GET /api/recomendacoes` | não |
+| Carrinho e compra | `GET/PUT /api/carrinho`, `POST /api/carrinho/calcular`, `GET /api/frete`, `POST /api/checkout`, `POST /api/compras/{codigo}/pagamento` | comprador |
+| Artesão | peças (`/api/artesao/produtos`), estoque, pedidos, perfil, indicadores | artesão |
+| Administrador | curadoria, cadastros de artesãos, usuários, pedidos, dashboard, monitoramento | admin |
+
+Exemplo (login, `POST /api/auth/login`):
+
+```json
+// requisição
+{ "email": "comprador@pontodaterra.com", "senha": "comprador123", "perfil": "CONSUMIDOR" }
+
+// resposta 200 (o token expira em 2 h; envie-o como "Authorization: Bearer <token>")
+{ "success": true, "data": { "token": "eyJhbGciOi…", "usuario": { "nome": "Comprador Demonstração", "tipo": "CONSUMIDOR" } }, "error": null }
+```
+
+Exemplo (recomendação, pública): `GET /api/recomendacoes?vistas=<id da peça vista>&limite=4` devolve até 4 peças parecidas, com os cabeçalhos `X-Cache: HIT|MISS` e `X-Recomendacao-Criterio: afinidade|padrao`.
+
+---
+
 ## Evidências técnicas
 
-Todas as evidências abaixo, com capturas de tela, logs e medições, estão reunidas em [**docs/md/EVIDENCIAS_AVALIACAO_2.md**](docs/md/EVIDENCIAS_AVALIACAO_2.md). Foram coletadas em 22/11/2026, em ambiente local.
+Todas as evidências abaixo, com capturas de tela, logs e medições, estão reunidas em [**docs/md/EVIDENCIAS_AVALIACAO_2.md**](docs/md/EVIDENCIAS_AVALIACAO_2.md). Foram coletadas em 22/11/2026, em ambiente local (a de recomendação foi atualizada em 02/12/2026, quando o cálculo passou para a API).
 
 <details>
 <summary><b>🗄️ Banco de dados: persistência real (PostgreSQL + Prisma)</b></summary>
@@ -161,9 +188,9 @@ Todas as evidências abaixo, com capturas de tela, logs e medições, estão reu
 <details>
 <summary><b>✨ Recomendação: "Feitas para você"</b></summary>
 
-- **Onde aparece:** na página inicial (`/home`), abaixo dos destaques. Código: [`recomendacaoService.ts`](src/services/recomendacaoService.ts).
-- **Como funciona:** cada peça aberta no detalhe entra no histórico de visualização (até 20, guardado no navegador). Cada peça candidata recebe uma pontuação de afinidade com as peças vistas e com as favoritas: **categoria** vale 4, **técnica** 3, **polo de origem** 2 e **mesmo artesão** 1; as vistas mais recentes e os favoritos pesam mais. Peças já vistas, favoritas ou em destaque não são sugeridas, e as 4 de maior pontuação aparecem.
-- **Limites:** o cálculo é feito no navegador, por regras de similaridade. Não usa IA nem aprendizado de máquina.
+- **Onde aparece:** na página inicial (`/home`), abaixo dos destaques. Código: rota, serviço e regras em [`backend/src/modules/recomendacoes/`](backend/src/modules/recomendacoes) e consumo em [`recomendacaoService.ts`](src/services/recomendacaoService.ts).
+- **Como funciona:** cada peça aberta no detalhe entra no histórico de visualização (até 20, guardado no navegador). A home envia esse histórico e os favoritos para **`GET /api/recomendacoes`**, e a **API** pontua o catálogo pela afinidade: **categoria** vale 4, **técnica** 3, **polo de origem** 2 e **mesmo artesão** 1; as vistas mais recentes e os favoritos pesam mais. Peças já vistas, favoritas ou em destaque não são sugeridas, e as 4 de maior pontuação aparecem. A resposta usa o cache do Redis (`X-Cache`) e é invalidada quando o catálogo muda.
+- **Limites:** é uma recomendação por regras de similaridade, **sem IA nem aprendizado de máquina**. Se a API de recomendações falhar, a home usa o mesmo cálculo no navegador como reserva. O mockup em Python/BentoML de outra disciplina (`modulo-recomendacao-pronto/`) é um módulo separado e **não é chamado pela aplicação**.
 - **Evidência:** ao abrir o *Vaso Bojudo Terracota Esculpido* (barro), as 4 peças recomendadas passaram a ser todas de barro. Capturas em [docs/md/EVIDENCIAS_AVALIACAO_2.md](docs/md/EVIDENCIAS_AVALIACAO_2.md#2-evidência-de-recomendação).
 
 </details>
@@ -667,12 +694,13 @@ type ApiResult<T> = {
 - **Desenvolvimento Web:**
   - [Aplicação full stack (deploy)](https://ponto-da-terra-eight.vercel.app) · [Swagger](https://ponto-da-terra-api.vercel.app/api/docs) · [Screencast da 2ª entrega]()
   - [Documentação do backend](docs/md/README_BACKEND.md) · [Guia de deploy na Vercel](docs/md/DEPLOY_VERCEL.md)
+  - [API: convenções, exemplos reais e todas as rotas](docs/api.md) · [Arquitetura e decisões](docs/arquitetura.md)
 - **Requisitos, Projeto de Software e Validação:**
   - [Requisitos, decisões e roadmap do backend](docs/md/REQUISITOS_BACKEND.md)
   - [Diagrama de classes atualizado (gerado do schema)](docs/md/DIAGRAMA_DE_CLASSES.md) · [Diagrama de casos de uso atualizado](docs/md/DIAGRAMA_DE_CASOS_DE_USO.md)
   - [Relatório de testes · 2ª rodada](docs/md/RELATORIO_2A_RODADA_TESTES.md) · [1ª rodada (histórico de defeitos)](docs/md/RELATORIO_TESTES.md)
   - [Evidências da Avaliação 2](docs/md/EVIDENCIAS_AVALIACAO_2.md)
-  - [Uso de IA na 2ª unidade](docs/md/USO_DE_IA_2A_UNIDADE.md)
+  - [Declaração de uso de IA (modelo da disciplina)](docs/uso-de-ia.md) · [Uso de IA na 2ª unidade (detalhado)](docs/md/USO_DE_IA_2A_UNIDADE.md)
   - [Refatoração de code smells: moderação de contas](docs/code_smells/REFATORACAO_MODERACAO_CONTAS.md) · [Refatoração do checkout](docs/code_smells/REFATORACAO_CHECKOUT_LONG_METHOD.md) · [Análise de code smells](docs/md/ANALISE_CODE_SMELLS.md)
   - ADR individual: disponível na branch `adr-paulo-marrocos`
 - **Fundamentos de Computação Concorrente, Paralela e Distribuída:**
