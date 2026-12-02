@@ -19,7 +19,7 @@
 [API (Swagger)](https://ponto-da-terra-api.vercel.app/api/docs) ·
 [Requisitos](https://app.notion.com/p/Projeto-Integrador-3c996fcfd27080df9bf3ef635f5bdf99?source=copy_link) ·
 [Backlog](https://trello.com/b/KZIZUnYE/ponto-da-terra) ·
-[Issues](https://github.com/comparoto/Ponto-da-Terra/issues)
+[Screencast]()
 
 </div>
 
@@ -247,7 +247,7 @@ Código-fonte do diagrama (Mermaid): [`docs/fccpd/arquitetura.mmd`](docs/fccpd/a
 |---|---|
 | Navegador → Frontend | HTTPS |
 | Frontend → Backend | HTTP/REST com JSON e JWT no cabeçalho |
-| Backend → PostgreSQL | SQL pelo Prisma e pelo driver `pg`, com pool de conexões |
+| Backend → PostgreSQL (local)| SQL pelo Prisma e pelo driver `pg`, com pool de conexões |
 | Backend → Redis | Protocolo Redis (`ioredis`): cache e ranking |
 | Backend → fila | Evento gravado na tabela *outbox*, na mesma transação da operação |
 | Relay → fila → worker | BullMQ (local) ou QStash por HTTP (Vercel), consumo idempotente |
@@ -665,7 +665,7 @@ type ApiResult<T> = {
 > Índice de todos os documentos: [docs/md/INDICE.md](docs/md/INDICE.md).
 
 - **Desenvolvimento Web:**
-  - [Aplicação full stack (deploy)](https://ponto-da-terra-eight.vercel.app) · [Swagger](https://ponto-da-terra-api.vercel.app/api/docs)
+  - [Aplicação full stack (deploy)](https://ponto-da-terra-eight.vercel.app) · [Swagger](https://ponto-da-terra-api.vercel.app/api/docs) · [Screencast da 2ª entrega]()
   - [Documentação do backend](docs/md/README_BACKEND.md) · [Guia de deploy na Vercel](docs/md/DEPLOY_VERCEL.md)
 - **Requisitos, Projeto de Software e Validação:**
   - [Requisitos, decisões e roadmap do backend](docs/md/REQUISITOS_BACKEND.md)
