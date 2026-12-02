@@ -8,7 +8,7 @@ Este documento declara como a IA generativa foi usada no desenvolvimento da 2ª 
 
 - **Ferramenta:** Claude Code (Anthropic), usado no terminal e no VS Code, com acesso ao repositório.
 - **Quem usou:** a ferramenta foi usada por integrantes da equipe, cada um nas suas tarefas. Quem usou definiu os pedidos, revisou os resultados e decidiu o que entrava no repositório. Pelos commits, o uso aparece nas contribuições de Paulo Marrocos e de Pedro Marrocos. **Este registro não substitui a declaração dos demais integrantes**: quem usou IA em outras partes do projeto deve declarar em [`docs/uso-de-ia.md`](../uso-de-ia.md). O projeto é da equipe de 7 integrantes (ver o README).
-- **Rastreabilidade:** os commits recentes feitos com apoio da IA trazem a linha `Co-Authored-By: Claude ... <noreply@anthropic.com>` na mensagem (20 dos 55 commits do repositório até 22/11/2026; os mais antigos não têm a marca). Para listar: `git log --grep="Co-Authored-By: Claude"`.
+- **Rastreabilidade:** os commits recentes feitos com apoio da IA trazem a linha `Co-Authored-By: Claude ... <noreply@anthropic.com>` na mensagem (até 02/12/2026, 77 dos 167 commits da `main`: 73 de Paulo Marrocos e 4 de Pedro Marrocos; os anteriores a 11/11 não têm a marca). Para listar: `git log --grep="Co-Authored-By: Claude"`.
 
 ## Onde a IA foi usada
 
@@ -33,7 +33,7 @@ Este documento declara como a IA generativa foi usada no desenvolvimento da 2ª 
 
 Nada foi aceito só porque a IA disse que estava certo. A verificação é feita por meios que qualquer pessoa pode repetir:
 
-- **143 testes de API** (`cd backend && npm test`), incluindo testes de caracterização e um teste de contrato que compara as respostas reais com a documentação Swagger.
+- **250 testes automatizados em 27 suítes** (`cd backend && npm test`; eram 143 em 22/11), incluindo testes de caracterização e um teste de contrato que compara as respostas reais com a documentação Swagger.
 - **Lint e checagem de tipos** (`npm run lint`, `npm run typecheck`), executados também na integração contínua do GitHub.
 - **Roteiros de navegador, segurança e carga** (`e2e/` e `backend/tests/carga/`), executados à mão.
 - **Revisão de quem fez o commit** antes de enviá-lo, e pull request com o CI verde antes do merge.
@@ -53,10 +53,41 @@ Registrar os erros faz parte da declaração. Exemplos reais desta unidade:
 | Teste do ADR com dois tokens iguais | Dois tokens emitidos no mesmo segundo são idênticos, e o teste não provava a revogação | O teste passou a esperar 1,1 s entre as emissões |
 | "Ajustamos o diagrama de classes e o TC02" | Os documentos externos não tinham sido alterados | A frase foi trocada por uma pendência explícita (D9) |
 
+## Atualização: de 23/11 a 02/12/2026
+
+O que a IA fez depois do primeiro registro, em ordem de data. A declaração no formato da disciplina ([`docs/uso-de-ia.md`](../uso-de-ia.md)) tem a mesma linha do tempo com a coluna de revisão. Quem fez cada pedido definiu o que entrava e revisou o resultado; o apoio de IA é o dos commits com a marca `Co-Authored-By: Claude`.
+
+| Data | Área | O que a IA fez | Como foi verificado |
+|---|---|---|---|
+| 23/11 | Frontend e documentação | Corrigiu a página inicial (histórico de visualização lido como store externo, sem erro de hidratação); gerou os diagramas de classes e de casos de uso a partir dos arquivos-fonte | Testes de tela (Playwright); diagramas regerados do schema |
+| 24/11 | Backend (relatórios) e FCCPD | Relatórios do admin com consultas independentes em paralelo (modo sequencial ou concorrente), benchmark de paralelismo e relatório de FCCPD | Testes de equivalência entre os dois modos; medições repetidas |
+| 25/11 | AED, SO e infraestrutura | Módulo independente de estruturas de dados; módulo de threads com condição de corrida; painel de monitoramento de rede (só admin); Dockerfile, compose e job de imagens no CI | Testes (32 de AED, 6 de threads e 15 do painel); build das imagens e pilha completa em contêiner |
+| 25 e 26/11 | Documentação | Relatórios de AED e de SO, diagramas de topologia, benchmarks, dados de produção; organização dos documentos de ADR e de code smell | Medições reproduzíveis por script; leitura de quem fez o commit |
+| 26/11 | ADRs e code smell | ADR-004 (reserva atômica de estoque) e reorganização da refatoração do checkout em `docs/code_smells`, por Pedro Marrocos (conforme as mensagens de commit) | Revisão de quem fez o commit |
+| 26/11 | Painel de monitoramento | Correção do cartão "laço de eventos" em função serverless | Teste automatizado e captura em produção |
+| 30/11 | Autenticação | O login passa a conferir o perfil escolhido na tela (403 sem emitir token se for de outro tipo) | Testes automatizados, teste de tela e verificação em produção |
+| 01/12 | CI/CD e backend | Pipeline de CD (imagens no GitHub Container Registry e deploy na Vercel, com testes de fumaça); filtro dos termos do ranking "mais buscados" | Execução real do pipeline no GitHub; testes automatizados |
+| 02/12 | Backend, frontend e documentação | API de recomendação (`GET /api/recomendacoes`) com cache, consumida pela home; separação dos 11 módulos do backend em rota, controlador, service e repositório; `docs/api.md` e `docs/arquitetura.md` | 250 testes, lint, tipos e build; comparação antes e depois da refatoração; verificação em produção |
+
+**Erros e sugestões inadequadas da IA nesta fase, encontrados e corrigidos:**
+
+| O que a IA afirmou ou fez | O que estava errado | Como foi achado e corrigido |
+|---|---|---|
+| Cartão "laço de eventos" do painel | Mostrava 23.270 ms e "processo saturado" em produção, mas a função serverless fica congelada entre requisições e o medidor contava o tempo parado | Achado ao conferir em produção; o cartão passou a mostrar "n/d" nesse ambiente, com teste |
+| Login que ignorava o perfil escolhido | Uma conta de administrador entrava com "Comprador" selecionado; um comentário no código dizia que o perfil era definido só pela conta e foi tratado como decisão | A equipe apontou o problema; a API passou a conferir o perfil |
+| Primeira medição de desempenho em contêiner | Inválida: o seed recusa `NODE_ENV=production` e o catálogo ficou vazio | Resultado descartado e medição refeita |
+| Roteiro de regressão em produção | Falhas falsas: `/artesaos` não tem página de índice e o texto "Bezerros" casava com a busca por "erro" | Roteiro corrigido; não eram defeitos do produto |
+| "Faltam o `deploy.yml` e o `.env.example` na `main`" | Existiam: o comando `git cat-file` dá resposta falsa para caminhos que começam com ponto | Conferido com `git ls-tree` e a afirmação foi retirada |
+| "69 operações em 60 caminhos" | A contagem real no Swagger é de 71 em 62 (rotas acrescentadas depois) | Contagem conferida no Swagger e documentos corrigidos |
+| Recomendação "integrada" | Rodava só no navegador, e o módulo em Python de outra disciplina não é chamado pela aplicação | Virou uma API (`/api/recomendacoes`); o módulo em Python ficou declarado como limite |
+| Itens marcados na declaração sem evidência | "Estruturação do frontend" e "Componentização" estavam marcados sem prova no repositório | Desmarcados, à espera de quem souber |
+
+Sobre as falhas intermitentes dos testes locais (1 a 3 testes diferentes por rodada, que passam isolados): na refatoração de 02/12 foram feitas quatro rodadas completas alternando o código antes e depois da mudança. A mesma falha apareceu no código sem a refatoração, então a instabilidade é do ambiente local e não da mudança. O CI do GitHub, em ambiente limpo, é a verificação final.
+
 ## Limites e cuidados
 
 - **A IA pode errar com segurança.** Por isso o que importa é o que os testes e a revisão confirmam, não o texto da resposta.
 - **Dados pessoais e segredos:** nenhuma senha, token ou chave é guardada no repositório (os valores ficam em variáveis de ambiente e nos arquivos `.env`, que estão no `.gitignore`).
 - **Pagamentos, frete e e-mail real são simulados ou adiados**, conforme o escopo do projeto. O envio real de e-mail (Brevo) ficou para uma etapa futura; em produção, o envio usa a caixa de testes do Mailtrap.
 - **Funcionalidade de IA no produto:** a decisão D6, que previa recursos de IA dentro da plataforma, **não foi implementada**. A IA descrita aqui é só ferramenta de desenvolvimento.
-- **Este arquivo reflete o uso até 22/11/2026.** Novos usos devem ser acrescentados com data.
+- **Este arquivo reflete o uso até 02/12/2026:** até 22/11 nas seções acima e de 23/11 a 02/12 na seção "Atualização". Novos usos devem ser acrescentados com data.
