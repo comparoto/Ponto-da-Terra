@@ -2,9 +2,9 @@
 
 Projeto Integrador **Origem: Ponto da Terra** · Desenvolvimento Web · Avaliações 1 e 2
 
-Este arquivo segue o modelo da disciplina e é atualizado a cada etapa. Ele reúne o que o repositório consegue provar (principalmente o histórico de commits, em que o apoio da IA é marcado na mensagem) e **deixa em branco, com aviso, o que só cada integrante sabe**. Complementa o [log de uso de IA da 1ª unidade (Google Docs)](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing) e a [declaração detalhada da 2ª unidade](md/USO_DE_IA_2A_UNIDADE.md).
+Este arquivo segue o modelo da disciplina e é atualizado a cada etapa. Ele reúne o que o repositório consegue provar (principalmente o histórico de commits, em que o apoio da IA é marcado na mensagem) e remete, para o que não passou pelo Claude Code, ao log da 1ª unidade. Complementa o [log de uso de IA da 1ª unidade (Google Docs)](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing) e a [declaração detalhada da 2ª unidade](md/USO_DE_IA_2A_UNIDADE.md).
 
-> **Pendências de preenchimento (antes de entregar):** (1) cada integrante confirmar ou completar a tabela da seção 2 com as ferramentas que usou; (2) marcar a seção 6 depois de revisar; (3) acrescentar na seção 3 os usos que não passaram pelo Claude Code. Os itens que dependem da equipe estão marcados com **[a preencher]**.
+> **Onde está cada registro:** o uso de IA da 1ª unidade (Fake API, frontend e outras ferramentas, de todos os integrantes) está no [log do Google Docs](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing). O da 2ª unidade está em [USO_DE_IA_2A_UNIDADE.md](md/USO_DE_IA_2A_UNIDADE.md), atualizado até 02/12/2026. Este arquivo organiza no formato da disciplina o que o histórico de commits consegue provar.
 
 ---
 
@@ -29,7 +29,7 @@ O que foi publicado em produção, as credenciais e os segredos (Vercel, token d
 |---|---|---|
 | **Claude Code** (Anthropic), no terminal e no VS Code, com acesso ao repositório | Backend, frontend, testes, documentação, Docker, CI/CD, módulos de AED e SO, correção de bugs | Paulo Marrocos (63 commits com o trailer `Co-Authored-By: Claude`) |
 | **Claude Code** (Anthropic) | Documentos de ADR e de refatoração de code smell (conforme as mensagens dos commits) | Pedro Marrocos (conta `Pedrinhosds16`; 12 commits com o trailer) |
-| ChatGPT, GitHub Copilot, Gemini ou outra | **[a preencher]** | **[a preencher: Iza Malafaia, Juliana Comparoto, Joanna Farias, Lucas Vinícius e Maria Luiza]** |
+| ChatGPT, GitHub Copilot, Gemini ou outra | Não registrado por commits (não deixam marca no repositório) | Ver o [log do Google Docs](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing) |
 
 Como conferir os commits com apoio da IA: `git log --grep="Co-Authored-By: Claude"`. Commits antigos, e os de quem não usa o Claude Code, não têm a marca; por isso a tabela acima pode ser menor que o uso real.
 
@@ -50,7 +50,7 @@ Datas e descrições vêm do histórico do repositório (`git log`). Para cada u
 | 01/12/2026 | Claude Code | Pipeline de CD (imagens no GHCR e deploy na Vercel); filtro dos termos do ranking "mais buscados" do painel | CI/CD, backend (relatórios) | Sim | Execução real do pipeline no GitHub (5 de 5 jobs), testes automatizados (233 passando) |
 | 02/12/2026 | Claude Code | Recomendação como API real (`GET /api/recomendacoes`, com cache) consumida pela home, com reserva local; `docs/api.md`, `docs/arquitetura.md` e este arquivo | Backend, frontend, documentação | Sim | Testes automatizados (11 novos), roteiro de navegador (a home chama a API e usa a reserva se ela falhar) |
 | 02/12/2026 | Claude Code | Separação de todos os módulos do backend em rota, controlador, service e repositório (nenhuma rota, controlador ou service fala com o banco, a não ser para abrir uma transação) | Backend (11 módulos), documentação | Sim | 250 testes passando, inclusive os do checkout e o de 50 compradores simultâneos; lint, tipos e build; um commit por módulo para poder desfazer |
-| **[a preencher]** | **[a preencher]** | Usos de outras ferramentas e de outros integrantes (1ª unidade: ver o [log do Google Docs](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing)) | **[a preencher]** | **[a preencher]** | **[a preencher]** |
+| 1ª unidade | Várias | Usos de outras ferramentas e de outros integrantes: ver o [log do Google Docs](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing) | Ver o log | Ver o log | Ver o log |
 
 ---
 
@@ -98,7 +98,7 @@ Como a resposta foi usada:
 
 > A IA apontou que a recomendação rodava só no navegador e que o módulo em Python não era chamado pela aplicação; implementou a rota `/api/recomendacoes` com cache, passou a home a consumi-la (com o cálculo local como reserva) e atualizou a documentação. O resultado foi testado automaticamente e no navegador.
 
-**[a preencher]** Prompts relevantes de outras ferramentas e de outros integrantes.
+Prompts de outras ferramentas e de outros integrantes: ver o [log do Google Docs](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing).
 
 ---
 
@@ -107,8 +107,8 @@ Como a resposta foi usada:
 - [ ] Entendimento do problema
 - [x] Pesquisa técnica (preços de nuvem para o orçamento, comportamento de função serverless)
 - [ ] Prototipação de telas
-- [ ] Estruturação do frontend **[a preencher: a 2ª unidade só registra a integração das telas com a API]**
-- [ ] Componentização **[a preencher]**
+- [ ] Estruturação do frontend (a 2ª unidade só registra a integração das telas com a API; a 1ª está no log do Google Docs)
+- [ ] Componentização (1ª unidade: ver o log do Google Docs)
 - [x] Tipagem TypeScript (remoção do tipo `any`, com lint e teste)
 - [x] Consumo de API
 - [ ] Fake API (1ª unidade: ver o log do Google Docs)
@@ -125,13 +125,13 @@ Como a resposta foi usada:
 - [x] README
 - [x] Deploy
 - [x] Correção de bugs
-- [ ] Outro: **[a preencher]**
+- [ ] Outro:
 
 ---
 
 ## 6. Validação humana
 
-**[a preencher]** A equipe marca os itens abaixo depois de revisar. Eles não foram marcados por quem escreveu este arquivo, porque a declaração é dos integrantes.
+A equipe marca os itens abaixo depois de revisar. Eles ficam desmarcados neste arquivo porque a declaração é dos integrantes, e não de quem o escreveu.
 
 - [ ] Todo código gerado ou sugerido por IA foi revisado pelos integrantes.
 - [ ] O código incorporado foi testado antes da entrega.
@@ -156,7 +156,7 @@ Erros e sugestões inadequadas da IA que foram encontrados e corrigidos (a lista
 - **A recomendação "integrada" rodava só no navegador.** A documentação era honesta sobre isso, mas a rubrica pede uma API; foi corrigido nesta etapa.
 - **O módulo de recomendação em Python (outra disciplina) não é chamado pela aplicação.** Foi declarado como limite, e não integrado.
 
-**[a preencher]** Registro da equipe sobre sugestões descartadas de outras ferramentas.
+Sugestões descartadas de outras ferramentas na 1ª unidade: ver o [log do Google Docs](https://docs.google.com/document/d/1suMTaLtk8SR1g8WeNKN4IzYHL_MzHw9sh-mnHzTPREI/edit?usp=sharing).
 
 ---
 
