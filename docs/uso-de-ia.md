@@ -131,7 +131,7 @@ Prompts de outras ferramentas e de outros integrantes: ver o [log do Google Docs
 
 ## 6. Validação humana
 
-A equipe marca os itens abaixo depois de revisar. Eles ficam desmarcados neste arquivo porque a declaração é dos integrantes, e não de quem o escreveu.
+Itens marcados pela equipe depois de revisar o que foi entregue; a declaração é dos integrantes, e não de quem escreveu este arquivo.
 
 - [x] Todo código gerado ou sugerido por IA foi revisado pelos integrantes.
 - [x] O código incorporado foi testado antes da entrega.
