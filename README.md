@@ -53,7 +53,7 @@ O projeto integra três frentes acadêmicas:
 | **Deploy final (full stack)** | [ponto-da-terra-eight.vercel.app](https://ponto-da-terra-eight.vercel.app) | Aplicação integrada à API real |
 | **API em produção (health)** | [ponto-da-terra-api.vercel.app/api/health](https://ponto-da-terra-api.vercel.app/api/health) | Backend Node.js/Express com PostgreSQL (Neon) |
 | **Documentação da API (Swagger)** | [ponto-da-terra-api.vercel.app/api/docs](https://ponto-da-terra-api.vercel.app/api/docs) | 71 operações em 62 caminhos, geradas dos esquemas Zod (OpenAPI). Dá para testar ali mesmo, ver o passo a passo abaixo |
-| **Screencast final (com Network)** |(https://youtu.be/MbF321Kne-Q?si=f9R2B0pYOddf9rkP)|
+| **Screencast final (com Network)** | [Assistir no YouTube](https://youtu.be/MbF321Kne-Q?si=f9R2B0pYOddf9rkP) | Fluxo completo da 2ª entrega com a aba Network aberta, mostrando as chamadas ao backend |
 | **Deploy da 1ª entrega** | [ponto-da-terra.vercel.app](https://ponto-da-terra.vercel.app/) | Versão inicial (frontend com Fake API) |
 | **Screencast da 1ª entrega** | [Assistir no YouTube](https://youtu.be/G3cyHzcV1Eo?si=K9olgvrcalE2YpW2) | Demonstração dos fluxos da 1ª unidade |
 
@@ -692,7 +692,7 @@ type ApiResult<T> = {
 > Índice de todos os documentos: [docs/md/INDICE.md](docs/md/INDICE.md).
 
 - **Desenvolvimento Web:**
-  - [Aplicação full stack (deploy)](https://ponto-da-terra-eight.vercel.app) · [Swagger](https://ponto-da-terra-api.vercel.app/api/docs) · [Screencast da 2ª entrega]()
+  - [Aplicação full stack (deploy)](https://ponto-da-terra-eight.vercel.app) · [Swagger](https://ponto-da-terra-api.vercel.app/api/docs) · [Screencast da 2ª entrega](https://youtu.be/MbF321Kne-Q?si=f9R2B0pYOddf9rkP)
   - [Documentação do backend](docs/md/README_BACKEND.md) · [Guia de deploy na Vercel](docs/md/DEPLOY_VERCEL.md)
   - [API: convenções, exemplos reais e todas as rotas](docs/api.md) · [Arquitetura e decisões](docs/arquitetura.md)
 - **Requisitos, Projeto de Software e Validação:**
