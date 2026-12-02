@@ -64,4 +64,4 @@
 |---|---|
 | [DEPLOY_VERCEL.md](DEPLOY_VERCEL.md) | Como o projeto foi configurado e como publicar novas versões na Vercel |
 
-> **ADR individual:** fica na branch `adr-paulo-marrocos`, fora desta branch.
+> **ADRs:** cada integrante escreveu o seu. Os que já foram incorporados à `main` estão em [`docs/adr/`](../adr); os demais ficam nas branches individuais de cada integrante.

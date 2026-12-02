@@ -7,17 +7,17 @@ Este documento declara como a IA generativa foi usada no desenvolvimento da 2ª 
 ## Ferramenta e forma de uso
 
 - **Ferramenta:** Claude Code (Anthropic), usado no terminal e no VS Code, com acesso ao repositório.
-- **Autor responsável:** Paulo Marrocos, que definiu os pedidos, revisou os resultados e decidiu o que entrava no repositório.
+- **Quem usou:** a ferramenta foi usada por integrantes da equipe, cada um nas suas tarefas. Quem usou definiu os pedidos, revisou os resultados e decidiu o que entrava no repositório. Pelos commits, o uso aparece nas contribuições de Paulo Marrocos e de Pedro Marrocos. **Este registro não substitui a declaração dos demais integrantes**: quem usou IA em outras partes do projeto deve declarar em [`docs/uso-de-ia.md`](../uso-de-ia.md). O projeto é da equipe de 7 integrantes (ver o README).
 - **Rastreabilidade:** os commits recentes feitos com apoio da IA trazem a linha `Co-Authored-By: Claude ... <noreply@anthropic.com>` na mensagem (20 dos 55 commits do repositório até 22/11/2026; os mais antigos não têm a marca). Para listar: `git log --grep="Co-Authored-By: Claude"`.
 
 ## Onde a IA foi usada
 
 | Área | O que a IA fez | Onde está |
 |---|---|---|
-| Código do backend e da integração | Escreveu e alterou código a partir de pedidos do autor: API Express, banco com Prisma, fila de eventos, e-mails, redefinição de senha, otimização de imagens, integração das telas com a API | `backend/`, `src/` |
+| Código do backend e da integração | Escreveu e alterou código a partir de pedidos de quem usava a ferramenta: API Express, banco com Prisma, fila de eventos, e-mails, redefinição de senha, otimização de imagens, integração das telas com a API | `backend/`, `src/` |
 | Testes | Escreveu os testes de API (Jest + Supertest), o teste de contrato, o teste de carga (k6) e os roteiros de navegador (Playwright) | `backend/tests/`, `e2e/` |
 | Refatoração de code smells | Apontou os smells em `usuarios.routes.ts` e propôs a extração do `usuarios.service.ts`. Os testes de caracterização foram escritos **antes** de mexer no código | [REFATORACAO_MODERACAO_CONTAS.md](../code_smells/REFATORACAO_MODERACAO_CONTAS.md) |
-| ADR | Ajudou a redigir o ADR de revogação imediata de acesso (JWT + `tokenVersion`) e escreveu o teste do cenário e o script de medição de custo. O ADR está na branch `adr-paulo-marrocos` | branch `adr-paulo-marrocos` |
+| ADRs | Em ADRs da equipe, a IA ajudou a redigir o de revogação imediata de acesso (JWT + `tokenVersion`), com o teste do cenário e o script de medição de custo, e o ADR-004 de reserva atômica de estoque (conforme os commits). **Cada integrante escreveu o seu próprio ADR**; este registro não cobre os demais, e quem usou IA neles deve declarar em `docs/uso-de-ia.md` | [`docs/adr/`](../adr) |
 | Relatório da 2ª rodada de testes | Executou os 16 casos, coletou os resultados e redigiu o relatório | [RELATORIO_2A_RODADA_TESTES.md](RELATORIO_2A_RODADA_TESTES.md) |
 | Documentação | Redigiu e atualizou README, documentos de requisitos, deploy e este diagrama de classes (gerado do schema por um script) | raiz e `docs/` |
 | Remoção do tipo `any` | Trocou os usos de `any` por tipos, ativou regras de lint (`no-explicit-any` e `no-unsafe-*`) e criou um teste que varre o código em busca do tipo | `backend/tests/sem-any.test.ts`, `eslint.config.mjs` |
@@ -26,7 +26,7 @@ Este documento declara como a IA generativa foi usada no desenvolvimento da 2ª 
 
 - **Escolha do tema, escopo, requisitos e histórias de usuário:** vêm da equipe, na 1ª unidade e nas definições do documento de requisitos.
 - **Decisões de produto e de arquitetura:** as decisões estão registradas (conflitos C1 a C11 e decisões D1 a D9 em [REQUISITOS_BACKEND.md](REQUISITOS_BACKEND.md)) e foram tomadas pela equipe. A IA propôs alternativas e implementou a escolhida.
-- **Operação em produção:** publicação na Vercel, variáveis de ambiente, credenciais e apagar dados do banco de produção foram feitos pelo autor. A IA não recebeu acesso a essas credenciais.
+- **Operação em produção:** publicação na Vercel, variáveis de ambiente, credenciais e apagar dados do banco de produção foram feitos pelos integrantes responsáveis. A IA não recebeu acesso a essas credenciais.
 - **Trabalho dos outros integrantes:** a IA não alterou o que outros integrantes entregaram em suas atividades individuais.
 
 ## Como o resultado foi verificado
@@ -36,7 +36,7 @@ Nada foi aceito só porque a IA disse que estava certo. A verificação é feita
 - **143 testes de API** (`cd backend && npm test`), incluindo testes de caracterização e um teste de contrato que compara as respostas reais com a documentação Swagger.
 - **Lint e checagem de tipos** (`npm run lint`, `npm run typecheck`), executados também na integração contínua do GitHub.
 - **Roteiros de navegador, segurança e carga** (`e2e/` e `backend/tests/carga/`), executados à mão.
-- **Revisão do autor** antes de cada commit.
+- **Revisão de quem fez o commit** antes de enviá-lo, e pull request com o CI verde antes do merge.
 
 ## Erros da IA que foram encontrados e corrigidos
 
