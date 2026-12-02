@@ -85,11 +85,12 @@ backend/
 │   ├── shared/               # ApiResult, erros, validação, auth JWT, cache, upload, eventos, paginação
 │   ├── docs/                 # geração do OpenAPI a partir dos schemas Zod
 │   └── modules/
+│       │                     # cada módulo: <x>.routes.ts, <x>.controller.ts, <x>.service.ts, <x>.repository.ts e <x>.schemas.ts
 │       ├── auth/  produtos/  artesaos/  carrinho/  notificacoes/
 │       ├── compras/          # checkout atômico + gateway de pagamento simulado (Strategy)
 │       ├── pedidos/          # status, rastreio, linha do tempo, visão do admin
 │       ├── interacao/        # avaliações e contato com o produtor
-│       ├── recomendacoes/    # recomendação por similaridade (rota, service, repositório e regras puras)
+│       ├── recomendacoes/    # recomendação por similaridade (rota, controlador, service, repositório e regras puras)
 │       ├── relatorios/       # indicadores do admin e do artesão (consultas em paralelo)
 │       └── admin/            # curadoria, usuários, dashboard
 └── tests/                    # Jest (integração) e carga/ (k6)

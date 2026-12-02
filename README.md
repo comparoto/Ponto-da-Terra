@@ -113,7 +113,7 @@ backend/src/
 
 ### Padrões e princípios aplicados
 - **Camadas desacopladas (SOLID/GRASP):** as telas não conhecem as URLs da API; toda a comunicação passa por `src/services/`, com o contrato `ApiResult<T>`.
-- **Cadeia de middlewares no backend:** `autenticar` → `autorizar` → `validate` (Zod) → rota (handler fino) → serviço (→ repositório, nos módulos que o têm). A estrutura de camadas, a comparação com a sugerida pela disciplina e as decisões estão em [`docs/arquitetura.md`](docs/arquitetura.md).
+- **Cadeia de middlewares no backend:** `autenticar` → `autorizar` → `validate` (Zod) → rota (só endpoint e documentação) → controlador → serviço → repositório (consultas Prisma). A estrutura de camadas, a comparação com a sugerida pela disciplina e as decisões estão em [`docs/arquitetura.md`](docs/arquitetura.md).
 - **Padrões de projeto:** *Strategy* nos meios de pagamento (PIX, cartão e boleto simulados), *Transactional Outbox* para publicar eventos com segurança e consumidores idempotentes.
 - **Modelo de dados:** 24 modelos e 9 enumerações no Prisma. O [diagrama de classes](docs/md/DIAGRAMA_DE_CLASSES.md) é gerado do próprio schema (`cd backend && npm run docs:diagrama`).
 - **Sem `any`:** o lint (regras `no-explicit-any` e `no-unsafe-*`) e um teste automatizado verificam que o código não usa o tipo `any`.

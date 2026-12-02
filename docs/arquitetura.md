@@ -28,20 +28,23 @@ flowchart LR
 Cada módulo de `backend/src/modules/<assunto>/` segue o mesmo caminho para uma requisição:
 
 ```text
-rota (Express)  →  middlewares  →  service  →  Prisma  →  PostgreSQL
- <x>.routes.ts      autenticar,      <x>.service.ts
-                    autorizar,
-                    validar (Zod)
+rota  →  middlewares  →  controlador  →  service  →  repositório  →  Prisma  →  PostgreSQL
+<x>.routes.ts  autenticar,   <x>.controller.ts  <x>.service.ts  <x>.repository.ts
+               autorizar,
+               validar (Zod)
 ```
 
 | Camada | Responsabilidade | Onde |
 |---|---|---|
-| **Rotas** | Declaram o endpoint e a documentação Swagger (`documentar`), encadeiam os middlewares e chamam o service. Cada handler tem poucas linhas: recebe a entrada já validada e devolve o envelope. | `modules/*/*.routes.ts` |
+| **Rotas** | Só declaram o endpoint e a documentação Swagger (`documentar`) e encadeiam os middlewares até o controlador. Não têm lógica. | `modules/*/*.routes.ts` |
 | **Middlewares** | Autenticação (JWT e `tokenVersion`), autorização por perfil (`somente(...)`), validação (Zod), limite de tentativas, tratamento de erros. | `shared/` |
-| **Services** | Regras de negócio: estoque, preço, frete, curadoria, status dos pedidos, notificações. | `modules/*/*.service.ts` |
-| **Acesso ao banco** | Consultas Prisma. No módulo de recomendações ficam num **repositório** próprio; nos demais, dentro do service. | `modules/recomendacoes/*.repository.ts`, services |
+| **Controladores** | Entrada e saída HTTP: leem a requisição já validada, chamam o service e montam o envelope da resposta (status, cabeçalhos, PDF do boleto, conferência da assinatura do webhook). | `modules/*/*.controller.ts` |
+| **Services** | Regras de negócio: estoque, preço, frete, curadoria, status dos pedidos, notificações, cache e a abertura das transações. | `modules/*/*.service.ts` |
+| **Repositórios** | Todas as consultas Prisma e SQL do módulo. Cada método faz uma coisa; os que podem rodar dentro de uma transação recebem o cliente (`db`, tipo `Db`) como último parâmetro. | `modules/*/*.repository.ts`, `shared/db.ts` |
 | **Esquemas** | Entrada e saída validadas e documentadas (a mesma definição valida a requisição e gera o Swagger). | `modules/*/*.schemas.ts`, `docs/` |
 | **Jobs** | Fila, Outbox, consumidores idempotentes, processamento de imagem. | `jobs/` |
+
+**Transações.** Quem decide o escopo de uma transação é o **service** (`prisma.$transaction(async tx => ...)`); ele passa o `tx` aos métodos do repositório. Assim o repositório só executa as consultas, e as regras que dependem de ordem (por exemplo, travar a compra antes do estoque, ou o estoque por id) ficam visíveis em um lugar só. No checkout, as instruções SQL da reserva atômica (`UPDATE ... WHERE quantidadeDisponivel >= n`), de `FOR UPDATE` e de `SKIP LOCKED` estão em [`compras.repository.ts`](../backend/src/modules/compras/compras.repository.ts).
 
 ### Como isso se compara à estrutura sugerida pela disciplina
 
@@ -49,9 +52,10 @@ A disciplina sugere `routes`, `controllers`, `services`, `repositories`, `middle
 
 | Sugerido | No projeto | Observação |
 |---|---|---|
-| `routes/` + `controllers/` | `modules/*/*.routes.ts` | Rota e controlador juntos: o handler é fino (entrada validada, chamada ao service, envelope de resposta). A regra de negócio **não** está nas rotas. |
+| `routes/` | `modules/*/*.routes.ts` | Igual ao sugerido: só rota, documentação e middlewares. Ficam ao lado do módulo, e não em uma pasta única. |
+| `controllers/` | `modules/*/*.controller.ts` | Igual ao sugerido, ao lado do módulo. |
 | `services/` | `modules/*/*.service.ts` | Igual ao sugerido. |
-| `repositories/` | Só em `modules/recomendacoes/` | **Diferença declarada:** nos outros módulos o service chama o Prisma direto. Os fluxos mais críticos (checkout, pagamento, expiração) usam transações do Prisma que atravessam várias tabelas e travam linhas na ordem certa; separar isso em repositórios exigiria passar a transação por todas as camadas. Módulos novos seguem o padrão com repositório. |
+| `repositories/` | `modules/*/*.repository.ts` | Igual ao sugerido, em **todos** os módulos. Nenhuma rota, controlador ou service chama o Prisma, a não ser para abrir uma transação. |
 | `middlewares/` | `shared/auth.ts`, `shared/validate.ts`, `shared/rate-limit.ts`, `shared/errors.ts` | Igual ao sugerido, em `shared/`. |
 | `validators/` | `modules/*/*.schemas.ts` (Zod) | Os esquemas também alimentam o Swagger. |
 | `config/` | `config/` (env validado, Prisma, Redis) | Igual. |
@@ -89,7 +93,7 @@ Foi a estrutura da 1ª entrega (Fake API) que permitiu trocar os dados simulados
 | Sessão por JWT no cabeçalho, não por cookie | Funciona com site e API em domínios diferentes e sem estado no servidor (serverless não guarda memória) | O token fica no navegador; a revogação imediata cobre o logout e a suspensão de contas |
 | Cache por versão do catálogo | Invalida tudo de uma vez sem varrer o Redis | Até 60 s de defasagem em dados que não passam pelas rotas que invalidam |
 | Recomendação por similaridade | Explicável e sem dependência de treino | Não aprende; não usa o histórico de compras |
-| Services acessam o Prisma direto (fora de recomendações) | Transações atravessam tabelas | Menos isolamento para testes unitários do que com repositórios; os testes são de integração, com banco real |
+| O service abre a transação e passa o `tx` ao repositório | O escopo da transação e a ordem das travas são regra de negócio, e não detalhe de consulta | Os testes continuam sendo de integração, com banco real; não há testes unitários de repositório com o banco simulado |
 | Painel de monitoramento só na instância que responde | Função serverless não compartilha memória | Ver [relatório de SO](md/RELATORIO_SO_U2.md#6-painel-de-monitoramento) |
 
 ## Onde ver mais
