@@ -19,7 +19,7 @@
 [API (Swagger)](https://ponto-da-terra-api.vercel.app/api/docs) ·
 [Requisitos](https://app.notion.com/p/Projeto-Integrador-3c996fcfd27080df9bf3ef635f5bdf99?source=copy_link) ·
 [Backlog](https://trello.com/b/KZIZUnYE/ponto-da-terra) ·
-[Screencast](https://youtu.be/MbF321Kne-Q?si=f9R2B0pYOddf9rkP)
+[APresentação final](https://drive.google.com/file/d/15-dej9xGlqA6YIusKXpdMtQhREpJB_x1/view?usp=sharing)
 
 </div>
 
