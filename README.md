@@ -1,4 +1,4 @@
-<img width="972" height="342" alt="image" src="https://github.com/user-attachments/assets/8670b246-69ca-496e-8aab-73b00c8800f4" /><div align="center">
+<div align="center">
 
 <img src="logo-pdt-png.png" alt="Logo Origem: Ponto da Terra" width="180">
 
