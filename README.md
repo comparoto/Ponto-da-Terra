@@ -1,4 +1,4 @@
-<div align="center">
+<img width="972" height="342" alt="image" src="https://github.com/user-attachments/assets/8670b246-69ca-496e-8aab-73b00c8800f4" /><div align="center">
 
 <img src="logo-pdt-png.png" alt="Logo Origem: Ponto da Terra" width="180">
 
@@ -53,7 +53,7 @@ O projeto integra três frentes acadêmicas:
 | **Deploy final (full stack)** | [ponto-da-terra-eight.vercel.app](https://ponto-da-terra-eight.vercel.app) | Aplicação integrada à API real |
 | **API em produção (health)** | [ponto-da-terra-api.vercel.app/api/health](https://ponto-da-terra-api.vercel.app/api/health) | Backend Node.js/Express com PostgreSQL (Neon) |
 | **Documentação da API (Swagger)** | [ponto-da-terra-api.vercel.app/api/docs](https://ponto-da-terra-api.vercel.app/api/docs) | 71 operações em 62 caminhos, geradas dos esquemas Zod (OpenAPI). Dá para testar ali mesmo, ver o passo a passo abaixo |
-| **Screencast final (com Network)** | [Assistir no YouTube](https://youtu.be/MbF321Kne-Q?si=f9R2B0pYOddf9rkP) | Fluxo completo da 2ª entrega com a aba Network aberta, mostrando as chamadas ao backend |
+| **Screencast final (com Network)** | [Assistir Video](https://drive.google.com/file/d/1vdIOCji1DN1iGpd2sXvfhRM44LU_SiJa/view?usp=drive_link) | Fluxo completo da 2ª entrega com a aba Network aberta, mostrando as chamadas ao backend |
 | **Deploy da 1ª entrega** | [ponto-da-terra.vercel.app](https://ponto-da-terra.vercel.app/) | Versão inicial (frontend com Fake API) |
 | **Screencast da 1ª entrega** | [Assistir no YouTube](https://youtu.be/G3cyHzcV1Eo?si=K9olgvrcalE2YpW2) | Demonstração dos fluxos da 1ª unidade |
 
